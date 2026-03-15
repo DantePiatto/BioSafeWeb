@@ -1,0 +1,255 @@
+<div class="p-6">
+  <div class="max-w-4xl mx-auto space-y-6">
+    <div class="rounded-2xl border border-slate-200 bg-white px-6 py-5 shadow-sm">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p class="text-xs uppercase tracking-[0.2em] text-slate-400 mb-1">Usuarios administrativos</p>
+          <div class="flex items-center gap-3">
+            <h2 class="text-2xl font-semibold text-slate-800">{{ headerTitle }}</h2>
+            <span class="rounded-full border px-3 py-0.5 text-xs font-medium uppercase tracking-wide"
+                  [ngClass]="{
+                    'border-emerald-200 bg-emerald-50 text-emerald-600': applicationMode === Estado.register,
+                    'border-indigo-200 bg-indigo-50 text-indigo-600': applicationMode === Estado.edit,
+                    'border-slate-200 bg-slate-50 text-slate-500': applicationMode === Estado.view
+                  }">
+              {{ applicationMode }}
+            </span>
+          </div>
+          <p class="text-sm text-slate-500 mt-2">
+            {{ applicationMode === Estado.view
+                ? 'La información se muestra en modo solo lectura. Usa el botón Editar para habilitar cambios.'
+                : 'Completa los datos obligatorios para el administrador. Los campos marcados con * son requeridos.' }}
+          </p>
+        </div>
+        <button type="button"
+                (click)="cancelar()"
+                class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">
+          Volver al listado
+        </button>
+      </div>
+    </div>
+
+    <div *ngIf="applicationMode !== Estado.register && (isLoadingForm$ | async)"
+         class="rounded-2xl border border-dashed border-slate-200 bg-white/60 px-6 py-10 text-center text-sm text-slate-500 shadow-sm">
+      <i class="fa-solid fa-circle-notch fa-spin text-primary-400 text-lg mr-2"></i>
+      Cargando datos del administrador...
+    </div>
+
+    <form *ngIf="applicationMode === Estado.register || !(isLoadingForm$ | async)"
+          class="space-y-6" [formGroup]="form" (ngSubmit)="guardar()">
+
+      <section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="border-b border-slate-100 px-6 py-4">
+          <h3 class="text-base font-semibold text-slate-800">Información personal</h3>
+          <p class="text-sm text-slate-500">Datos básicos para identificar al administrador dentro de la plataforma.</p>
+        </div>
+        <div class="px-6 py-6 space-y-5">
+          <div class="grid gap-5 md:grid-cols-2">
+            <div>
+              <label class="block text-sm font-medium text-slate-600 mb-1">Nombres <span class="text-rose-500">*</span></label>
+              <input formControlName="nombres" type="text"
+                     (keydown)="inputManager.validateKeydown($event, 'onlyLetters', MAX_NOMBRE)"
+                     class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-primary-300 focus:ring-2 focus:ring-primary-200"
+                     [class.border-rose-300]="form.get('nombres')?.invalid && form.get('nombres')?.touched" />
+              <p *ngIf="form.get('nombres')?.touched && form.get('nombres')?.hasError('required')" class="text-xs text-rose-600 mt-1">
+                El nombre es obligatorio.
+              </p>
+              <p *ngIf="form.get('nombres')?.touched && form.get('nombres')?.hasError('maxlength')" class="text-xs text-rose-600 mt-1">
+                Máximo {{ MAX_NOMBRE }} caracteres.
+              </p>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-600 mb-1">Apellidos <span class="text-rose-500">*</span></label>
+              <input formControlName="apellidos" type="text"
+                     (keydown)="inputManager.validateKeydown($event, 'onlyLetters', MAX_APELLIDO)"
+                     class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-primary-300 focus:ring-2 focus:ring-primary-200"
+                     [class.border-rose-300]="form.get('apellidos')?.invalid && form.get('apellidos')?.touched" />
+              <p *ngIf="form.get('apellidos')?.touched && form.get('apellidos')?.hasError('required')" class="text-xs text-rose-600 mt-1">
+                Los apellidos son obligatorios.
+              </p>
+              <p *ngIf="form.get('apellidos')?.touched && form.get('apellidos')?.hasError('maxlength')" class="text-xs text-rose-600 mt-1">
+                Máximo {{ MAX_APELLIDO }} caracteres.
+              </p>
+            </div>
+          </div>
+
+          <div class="grid gap-5 md:grid-cols-2">
+            <div>
+              <label class="block text-sm font-medium text-slate-600 mb-1">Correo electrónico <span class="text-rose-500">*</span></label>
+              <input formControlName="correo" type="email"
+                     (keydown)="inputManager.validateKeydown($event, 'email', MAX_CORREO)"
+                     class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-primary-300 focus:ring-2 focus:ring-primary-200"
+                     [class.border-rose-300]="form.get('correo')?.invalid && form.get('correo')?.touched" />
+              <p *ngIf="form.get('correo')?.touched && form.get('correo')?.hasError('required')" class="text-xs text-rose-600 mt-1">
+                El correo es obligatorio.
+              </p>
+              <p *ngIf="form.get('correo')?.touched && form.get('correo')?.hasError('email')" class="text-xs text-rose-600 mt-1">
+                Correo inválido.
+              </p>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-600 mb-1">Celular</label>
+              <input formControlName="celular" type="text" [attr.maxlength]="MAX_CELULAR"
+                     (keydown)="inputManager.validateKeydown($event, 'onlyNumbers', MAX_CELULAR)"
+                     class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-primary-300 focus:ring-2 focus:ring-primary-200" />
+              <p *ngIf="form.get('celular')?.touched && form.get('celular')?.hasError('maxlength')" class="text-xs text-rose-600 mt-1">
+                Máximo {{ MAX_CELULAR }} dígitos.
+              </p>
+            </div>
+          </div>
+
+          <div class="grid gap-5 md:grid-cols-2">
+            <div>
+              <label class="block text-sm font-medium text-slate-600 mb-1">DNI <span class="text-rose-500">*</span></label>
+              <input formControlName="dni" type="text"
+                     (keydown)="inputManager.validateKeydown($event, 'onlyNumbers', MAX_DNI)"
+                     [attr.maxlength]="MAX_DNI"
+                     class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-primary-300 focus:ring-2 focus:ring-primary-200"
+                     [class.border-rose-300]="form.get('dni')?.invalid && form.get('dni')?.touched" />
+              <p *ngIf="form.get('dni')?.touched && form.get('dni')?.hasError('required')" class="text-xs text-rose-600 mt-1">
+                El DNI es obligatorio.
+              </p>
+              <p *ngIf="form.get('dni')?.touched && form.get('dni')?.hasError('pattern')" class="text-xs text-rose-600 mt-1">
+                Debe contener exactamente {{ MAX_DNI }} números.
+              </p>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-slate-600 mb-1">Sexo <span class="text-rose-500">*</span></label>
+              @let sexoState = (tipoSexoList$ | async);
+              <select formControlName="sexoId"
+                      class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm focus:border-primary-300 focus:ring-2 focus:ring-primary-200"
+                      [disabled]="sexoState?.isLoading ?? true">
+                <option [ngValue]="null" disabled>Seleccione una opción</option>
+                <option *ngFor="let opt of sexoState?.items" [ngValue]="+opt.id">{{ opt.nombre }}</option>
+              </select>
+              <p *ngIf="form.get('sexoId')?.touched && form.get('sexoId')?.hasError('required')" class="text-xs text-rose-600 mt-1">
+                Selecciona una opción.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="border-b border-slate-100 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-semibold text-slate-800">
+              {{ applicationMode === Estado.register ? 'Credenciales y rol' : 'Rol' }}
+            </h3>            
+            <!-- <p class="text-sm text-slate-500">Define el rol operativo y las credenciales iniciales.</p> -->
+          </div>
+          <span class="text-xs text-slate-400">
+            {{ applicationMode === Estado.register ? 'El administrador podrá cambiar su contraseña luego del primer acceso.' : 'Usa la Página principal para resetear la contraseña si es necesario.' }}
+          </span>
+        </div>
+        <div class="px-6 py-6 space-y-6">
+          <ng-container *ngIf="applicationMode === Estado.register">
+            <div class="grid gap-5 md:grid-cols-2">
+              <div>
+                <label class="block text-sm font-medium text-slate-600 mb-1">
+                  Contraseña temporal <span class="text-rose-500">*</span>
+                </label>
+
+                <div class="relative">
+                  <input
+                    [type]="showPassword ? 'text' : 'password'"
+                    formControlName="password"
+                    (keydown)="inputManager.validateKeydown($event, 'onlyRange', MAX_PASSWORD)"
+                    class="w-full rounded-xl border border-slate-200 px-4 py-2.5 pr-12 text-sm
+                          focus:border-primary-300 focus:ring-2 focus:ring-primary-200"
+                    [class.border-rose-300]="form.get('password')?.invalid && form.get('password')?.touched"
+                  />
+
+                  <!-- Botón del ojo centrado PERFECTAMENTE -->
+                  <button
+                    type="button"
+                    (click)="togglePasswordVisibility()"
+                    class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  >
+                    <i [ngClass]="showPassword ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'"></i>
+                  </button>
+                </div>
+
+                <p *ngIf="form.get('password')?.touched && form.get('password')?.hasError('required')" class="text-xs text-rose-600 mt-1">
+                  La contraseña es obligatoria.
+                </p>
+                <p *ngIf="form.get('password')?.touched && form.get('password')?.hasError('minlength')" class="text-xs text-rose-600 mt-1">
+                  Mínimo {{ MIN_PASSWORD }} caracteres.
+                </p>
+              </div>
+            </div>
+          </ng-container>
+
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-3">
+              <label class="text-sm font-medium text-slate-600">
+                Tipo de administrador <span class="text-rose-500">*</span>
+              </label>
+
+              <!-- Mostrar solo en register o edit -->
+              <span class="text-xs text-slate-400"
+                    *ngIf="applicationMode !== Estado.view">
+                El rol no puede ser modificado.
+              </span>
+            </div>
+
+            <div class="grid gap-4 md:grid-cols-3">
+              <button type="button"
+                      *ngFor="let rol of availableRoleOptions"
+                      (click)="selectRole(rol.id)"
+                      [disabled]="applicationMode !== Estado.register"
+                      [attr.aria-pressed]="form.get('rolId')?.value === rol.id"
+                      class="rounded-2xl border px-4 py-4 text-left transition"
+                      [ngClass]="{
+                        'border-primary-400 bg-primary-50 shadow-sm ring-2 ring-primary-200': form.get('rolId')?.value === rol.id,
+                        'border-slate-200 bg-white text-slate-600': form.get('rolId')?.value !== rol.id,
+                        'opacity-60 cursor-not-allowed select-none': applicationMode !== Estado.register
+                      }">
+                <div class="flex items-center gap-3 mb-2">
+                  <span class="text-lg" [ngClass]="rol.accent"><i [class]="rol.icon"></i></span>
+                  <span class="text-sm font-semibold text-slate-800">{{ rol.label }}</span>
+                </div>
+
+                <p class="text-xs leading-relaxed text-slate-500">
+                  {{ rol.description }}
+                </p>
+              </button>
+            </div>
+
+            <p *ngIf="form.get('rolId')?.touched && form.get('rolId')?.hasError('required')"
+              class="text-xs text-rose-600 mt-1">
+              Selecciona un tipo de administrador.
+            </p>
+          </div>
+
+        </div>
+      </section>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <div class="text-sm text-slate-400" *ngIf="isViewMode && administradorId">
+          <span class="font-semibold text-slate-600">ID:</span> {{ administradorId }}
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <button type="button"
+                  class="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50"
+                  (click)="cancelar()">
+            {{ isViewMode ? 'Cerrar' : 'Cancelar' }}
+          </button>
+          <button *ngIf="isViewMode && administradorId"
+                  type="button"
+                  class="rounded-xl border border-indigo-200 bg-indigo-50 px-5 py-2.5 text-sm font-semibold text-indigo-600 hover:bg-indigo-100"
+                  (click)="irAEditar()">
+            Editar información
+          </button>
+          <button *ngIf="!isViewMode"
+                  type="submit"
+                  class="rounded-xl bg-primary-500 px-5 py-2.5 text-sm font-semibold text-white shadow hover:bg-primary-600 disabled:opacity-60"
+                  [disabled]="form.invalid || (isSaving$ | async)">
+            {{ (isSaving$ | async) ? 'Guardando…' : (applicationMode === Estado.edit ? 'Guardar cambios' : 'Registrar administrador') }}
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>

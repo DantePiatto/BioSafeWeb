@@ -1,0 +1,98 @@
+<div class="p-6">
+  <div class="max-w-3xl mx-auto">
+    <div class="rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <div>
+          <h2 class="text-lg font-semibold text-slate-800">
+            {{ applicationMode === Estado.edit ? 'Editar categoría' : applicationMode === Estado.view ? 'Ver categoría' : 'Nueva categoría' }}
+          </h2>
+          <p class="text-sm text-slate-500">Completa la información de la categoría.</p>
+        </div>
+        <button type="button"
+          class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
+          (click)="cancelar()">
+          {{ applicationMode === Estado.view ? 'Volver' : 'Cancelar' }}
+        </button>
+      </div>
+
+      <div *ngIf="isLoadingForm$ | async" class="px-6 py-5 space-y-6 animate-pulse select-none">
+        <div class="h-10 rounded bg-slate-100"></div>
+        <div class="h-24 rounded bg-slate-100"></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="h-10 rounded bg-slate-100"></div>
+          <div class="h-10 rounded bg-slate-100"></div>
+        </div>
+        <div class="h-32 rounded bg-slate-100"></div>
+        <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
+          <div class="h-9 w-24 rounded bg-slate-100"></div>
+          <div class="h-9 w-32 rounded bg-slate-100"></div>
+        </div>
+      </div>
+
+      <form *ngIf="!(isLoadingForm$ | async)" [formGroup]="form" (ngSubmit)="guardar()" class="px-6 py-5 space-y-5">
+        <div>
+          <label class="block text-sm font-medium text-slate-600 mb-1">Nombre<span class="text-rose-500">*</span></label>
+          <input type="text" formControlName="nombre" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring"
+            placeholder="Nombre de la categoría">
+        </div>
+
+    <div>
+      <label class="block text-sm font-medium text-slate-600 mb-1">Descripción<span class="text-rose-500">*</span></label>
+      <textarea rows="3" formControlName="descripcion"
+        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring"
+        placeholder="Describe brevemente la categoría"></textarea>
+    </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-600 mb-1">Orden<span class="text-rose-500">*</span></label>
+          <input type="number" formControlName="orden" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-600 mb-1">Estado</label>
+          <label class="inline-flex items-center gap-3 cursor-pointer">
+            <span class="text-sm text-slate-600">Inactiva</span>
+            <div class="relative">
+              <input type="checkbox" formControlName="activo" class="sr-only peer" />
+              <div class="h-6 w-11 rounded-full bg-slate-300 peer-checked:bg-emerald-500 transition-colors duration-300"></div>
+              <span
+                class="absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-all duration-300 peer-checked:translate-x-5"></span>
+            </div>
+            <span class="text-sm text-slate-600">Activa</span>
+          </label>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-slate-600 mb-2">Imagen</label>
+      <div class="space-y-3">
+        <div *ngIf="fotoPreview" class="flex items-center gap-3">
+          <img [src]="fotoPreview" alt="preview" class="h-16 w-16 rounded-lg object-cover border">
+          <button *ngIf="applicationMode !== Estado.view" type="button" class="text-sm text-rose-600" (click)="quitarFoto()">
+            Quitar
+          </button>
+        </div>
+        <label *ngIf="applicationMode !== Estado.view"
+          class="flex items-center justify-center h-32 border border-dashed border-slate-300 rounded-lg cursor-pointer text-sm text-slate-500 hover:border-slate-400">
+          <input type="file" class="hidden" accept="image/*" (change)="onFileChange($event)">
+          Selecciona una imagen (PNG/JPG, máx. {{ MAX_IMAGE_MB }}MB)
+        </label>
+      </div>
+    </div>
+
+        <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
+          <button type="button"
+            class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
+            (click)="cancelar()">
+            Cancelar
+          </button>
+          <button *ngIf="applicationMode !== Estado.view" type="submit"
+            class="rounded-lg bg-orange-500 px-4 py-2 text-white text-sm font-medium shadow hover:bg-orange-600 disabled:opacity-50"
+            [disabled]="form.invalid || (isSaving$ | async)">
+            {{ applicationMode === Estado.edit ? 'Guardar cambios' : 'Guardar' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

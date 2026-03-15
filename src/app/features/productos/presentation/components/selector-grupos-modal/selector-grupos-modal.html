@@ -1,0 +1,93 @@
+<div *ngIf="visible" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" (click)="onBackdropClick($event)">
+  <div class="bg-white rounded-xl shadow-2xl w-full max-w-md max-h-[600px] flex flex-col" (click)="$event.stopPropagation()">
+    
+    <!-- Header -->
+    <div class="px-6 py-4 border-b border-slate-200">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-semibold text-slate-800">Seleccionar grupo</h3>
+        <button type="button" (click)="closeModal()" 
+                class="text-slate-400 hover:text-slate-600 transition-colors">
+          <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+            <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- List -->
+    <div class="flex-1 overflow-y-auto px-6 py-4">
+      <div *ngIf="loading" class="flex items-center justify-center py-12">
+        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
+      </div>
+
+      <div *ngIf="!loading && grupos.length === 0" class="text-center py-12">
+        <svg class="mx-auto h-12 w-12 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+        </svg>
+        <p class="mt-4 text-sm text-slate-500">No hay grupos disponibles para agregar</p>
+      </div>
+
+      <div *ngIf="!loading && grupos.length > 0" class="space-y-2">
+        <button type="button" 
+                *ngFor="let grupo of grupos"
+                (click)="selectGrupo(grupo)"
+                class="w-full text-left px-4 py-3 rounded-lg border border-slate-200 hover:border-primary-400 hover:bg-primary-50 transition-all group">
+          <div class="flex items-center justify-between">
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-medium text-slate-800 truncate group-hover:text-primary-600">{{ grupo.nombre }}</p>
+              <p class="text-xs text-slate-500 mt-1">
+                {{ grupo.modificadores?.length || 0 }} modificadores
+              </p>
+            </div>
+            <svg class="h-5 w-5 text-slate-400 group-hover:text-primary-500 flex-shrink-0 ml-2" 
+                 viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clip-rule="evenodd"/>
+            </svg>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="px-6 py-4 border-t border-slate-200 bg-slate-50">
+      <button type="button" 
+              (click)="closeModal()"
+              class="w-full px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+        Cancelar
+      </button>
+    </div>
+
+  </div>
+
+  <!-- Diálogo de confirmación -->
+  <div *ngIf="showConfirmDialog" class="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm z-10" (click)="cancelarAgregarGrupo()">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-sm p-6" (click)="$event.stopPropagation()">
+      <h4 class="text-lg font-semibold text-slate-800 mb-2">Agregar grupo al producto</h4>
+      <p class="text-sm text-slate-600 mb-4">{{ selectedGrupo?.nombre }}</p>
+      
+      <div class="mb-6">
+        <label class="block text-sm font-medium text-slate-700 mb-2">Prioridad</label>
+        <input type="number" 
+               [(ngModel)]="prioridad"
+               min="1" max="5"
+               class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+               placeholder="1-5">
+        <p class="mt-1 text-xs text-slate-500">La prioridad determina el orden de visualización</p>
+      </div>
+
+      <div class="flex gap-3">
+        <button type="button" 
+                (click)="cancelarAgregarGrupo()"
+                class="flex-1 px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+          Cancelar
+        </button>
+        <button type="button" 
+                (click)="confirmarAgregarGrupo()"
+                class="flex-1 px-4 py-2 rounded-lg bg-primary-500 text-sm font-medium text-white hover:bg-primary-600 transition-colors">
+          Agregar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,155 @@
+<section class="space-y-4">
+  <div class="rounded-2xl border border-slate-200 bg-gradient-to-br from-primary-50 via-white to-white p-5 sm:p-6 shadow-sm">
+    
+    <!-- Si existe cliente -->
+    <ng-container *ngIf="cliente as c; else emptyState">
+      <div class="flex flex-col gap-4">
+
+        <!-- Header con datos -->
+        <div class="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-center sm:gap-5 sm:text-left">
+          <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-500/10 text-2xl font-semibold text-primary-600 ring-2 ring-primary-100">
+            {{ initials() || 'CL' }}
+          </div>
+
+          <div class="flex-1 w-full">
+            <p class="text-xs uppercase tracking-wide text-slate-400">Perfil del cliente</p>
+            <h2 class="text-xl font-semibold text-slate-900">{{ fullName() }}</h2>
+
+            <p class="text-sm text-slate-500">
+              Último pedido:
+              <span *ngIf="c.ultimoPedido; else withoutOrders">
+                {{ c.ultimoPedido | date: 'dd MMM yyyy, HH:mm' }}
+              </span>
+            </p>
+
+            <ng-template #withoutOrders>Sin pedidos registrados</ng-template>
+          </div>
+        </div>
+
+        <!-- Barra de progreso -->
+        <div class="rounded-2xl border border-white/80 bg-white/70 p-4 shadow-inner">
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between text-sm">
+              <span class="text-slate-500">Pedidos completados</span>
+              <span class="text-slate-900 font-semibold">{{ orderSuccessRate() }}%</span>
+            </div>
+
+            <div class="h-2 rounded-full bg-slate-100">
+              <div class="h-full rounded-full bg-primary-400 transition-all" [style.width.%]="orderSuccessRate()"></div>
+            </div>
+
+            <div class="flex items-center gap-3 text-xs text-slate-500">
+              <span><span class="font-semibold text-slate-700">{{ c.pedidosCompletados }}</span> completados</span>
+              <span class="text-slate-300">•</span>
+
+              <span><span class="font-semibold text-slate-700">{{ c.pedidosCancelados }}</span> cancelados</span>
+              <span class="text-slate-300">•</span>
+
+              <span><span class="font-semibold text-slate-700">{{ c.pedidosEnProceso }}</span> en proceso</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </ng-container>
+  </div>
+
+  <!-- Resumen y Contacto -->
+  <div class="grid gap-4 sm:grid-cols-2" *ngIf="cliente as c">
+
+    <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Resumen</p>
+      <div class="mt-3 space-y-4 text-slate-700">
+        <div class="flex items-center justify-between">
+          <span class="text-sm text-slate-500">Pedidos totales</span>
+          <span class="text-lg font-semibold text-slate-900">{{ c.totalPedidos }}</span>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <span class="text-sm text-slate-500">Monto acumulado</span>
+          <span class="text-lg font-semibold text-primary-600">
+            {{ (c.montoTotalPedidos || 0) / 100 | currency:'PEN':'symbol':'1.2-2' }}
+          </span>
+        </div>
+      </div>
+    </article>
+
+    <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Contacto</p>
+
+      <ul class="contact-list mt-3 space-y-2 text-sm text-slate-600">
+
+        <li class="flex flex-wrap items-center gap-2">
+          <i class="fa-solid fa-id-card text-primary-400"></i>
+          <span>{{ c.dni || '—' }}</span>
+        </li>
+
+        <li class="flex flex-wrap items-center gap-2">
+          <i class="fa-solid fa-phone text-primary-400"></i>
+
+          <ng-container *ngIf="c.celular; else sinCelular">
+            {{ c.celular | mask: '000 000 000' }}
+          </ng-container>
+
+          <ng-template #sinCelular>Sin número registrado</ng-template>
+        </li>
+
+        <li class="flex flex-wrap items-center gap-2 break-all">
+          <i class="fa-solid fa-envelope text-primary-400"></i>
+
+          <a *ngIf="c.correo; else sinCorreo"
+             class="text-primary-600 hover:underline"
+             [href]="'mailto:' + c.correo">
+            {{ c.correo }}
+          </a>
+        </li>
+
+        <ng-template #sinCorreo>Sin correo registrado</ng-template>
+
+      </ul>
+    </article>
+
+  </div>
+
+  <!-- Actividad reciente -->
+  <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" *ngIf="cliente as c">
+    <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Actividad reciente</p>
+
+    <div class="mt-3 flex flex-col gap-3">
+
+      <div class="flex flex-col gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3 sm:flex-row sm:items-center">
+        <span class="flex h-10 w-10 items-center justify-center rounded-lg bg-primary-500/10 text-primary-600">
+          <i class="fa-solid fa-receipt"></i>
+        </span>
+
+        <div class="flex-1 text-center text-sm text-slate-600 sm:text-left">
+          <p class="font-semibold text-slate-800">Último pedido</p>
+
+          <p *ngIf="c.ultimoPedido; else sinActividad" class="text-slate-500">
+            Registrado el {{ c.ultimoPedido | date:'fullDate' }}
+            a las {{ c.ultimoPedido | date:'shortTime' }}
+          </p>
+        </div>
+      </div>
+
+      <ng-template #sinActividad>
+        <p class="text-slate-400">Aún no registra pedidos en el sistema.</p>
+      </ng-template>
+
+    </div>
+  </div>
+
+  <!-- Estado vacío -->
+  <ng-template #emptyState>
+    <div class="flex flex-col items-center gap-3 text-center">
+      <div class="flex h-16 w-16 items-center justify-center rounded-2xl border border-dashed border-slate-300 text-slate-400">
+        <i class="fa-regular fa-user text-2xl"></i>
+      </div>
+      <div>
+        <p class="text-base font-semibold text-slate-700">Selecciona un cliente</p>
+        <p class="text-sm text-slate-500">El resumen del perfil aparecerá aquí cuando elijas un registro.</p>
+      </div>
+    </div>
+  </ng-template>
+
+</section>

@@ -1,0 +1,106 @@
+<div class="space-y-6 p-4 sm:p-6" *ngIf="vm$ | async as vm">
+  <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <p class="text-xs uppercase tracking-wide text-slate-400">Clientes</p>
+      <h1 class="text-2xl font-semibold text-slate-800">Gestión y perfil</h1>
+    </div>
+  </div>
+
+  <div class="space-y-6">
+    <section class="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm">
+      <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div class="relative w-full lg:max-w-md">
+          <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" viewBox="0 0 24 24"
+               fill="none" stroke="currentColor">
+            <circle cx="11" cy="11" r="7" stroke-width="2" />
+            <path d="m21 21-4.3-4.3" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <input #searchField placeholder="Buscar por nombre, correo o DNI"
+                 class="w-full rounded-xl border border-slate-200 pl-9 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-200"
+                 (input)="onSearch(searchField.value)" />
+        </div>
+
+        <button type="button"
+                class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 lg:w-auto">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M3 4h18l-7 8v6l-4 2v-8L3 4z" stroke-width="2" stroke-linejoin="round" />
+          </svg>
+          Filtrar
+        </button>
+      </div>
+
+      <div class="pt-4">
+        <app-table
+          [headers]="vm.headers"
+          [rows]="vm.rows"
+          [total]="vm.total"
+          [pageIndex]="vm.page"
+          [pageSize]="vm.pageSize"
+          [sortKey]="vm.sort || 'nombre'"
+          [sortDir]="vm.dir || 'asc'"
+          [loading]="vm.loading"
+          (sortChange)="onSort($event.key!, $event.dir)"
+          (pageChange)="onPage($event)"
+          (pageSizeChange)="onPageSize($event)">
+          <ng-template let-row>
+            <tr class="transition hover:bg-slate-50"
+                [ngClass]="{ 'bg-primary-50/80': selectedCliente?.id === row.id }">
+              <td class="px-4 py-3">
+                <div class="text-slate-800 font-medium">{{ row.nombres }} {{ row.apellidos }}</div>
+                <p class="text-xs text-slate-400">{{ row.sexo || '—' }}</p>
+              </td>
+
+              <td class="px-4 py-3 text-slate-700">
+                {{ row.dni || '—' }}
+              </td>
+
+              <td class="px-4 py-3 text-slate-700">
+                {{ row.celular ? (row.celular | mask: '000 000 000') : 'Sin Celular' }}
+              </td>
+
+              <td class="px-4 py-3 text-slate-700">
+                <span class="block max-w-[16rem] truncate" [title]="row.correo">{{ row.correo || '—' }}</span>
+              </td>
+
+              <td class="px-4 py-3 text-right text-slate-700">
+                {{ row.totalPedidos ?? 0 }}
+              </td>
+
+              <td class="px-4 py-3 text-right text-slate-700">
+                {{ row.pedidosCancelados ?? 0 }}
+              </td>
+
+              <td class="px-4 py-3 text-right text-slate-700">
+                {{ row.pedidosCompletados ?? 0 }}
+              </td>
+
+              <td class="px-4 py-3 text-right text-slate-700">
+                {{ row.pedidosEnProceso ?? 0 }}
+              </td>
+
+              <td class="px-4 py-3 text-right text-slate-700">
+                {{ (row.montoTotalPedidos ?? 0) / 100 | number:'1.2-2' }}
+              </td>
+
+              <td class="px-4 py-3 text-slate-700">
+                {{ row.ultimoPedido ? (row.ultimoPedido | date:'short') : '—' }}
+              </td>
+
+              <td class="px-4 py-3 text-center">
+                <button
+                  type="button"
+                  (click)="selectCliente(row)"
+                  class="inline-flex w-full items-center justify-center gap-2 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-primary-200 hover:bg-primary-50 hover:text-primary-600 sm:w-auto">
+                  <i class="fa-regular fa-user"></i>
+                  <span>Ver perfil</span>
+                </button>
+              </td>
+            </tr>
+          </ng-template>
+        </app-table>
+      </div>
+    </section>
+
+    <app-cliente-profile [cliente]="selectedCliente"></app-cliente-profile>
+  </div>
+</div>

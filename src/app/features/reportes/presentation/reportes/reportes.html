@@ -1,0 +1,90 @@
+<section class="space-y-6 p-6">
+  <header class="flex flex-col gap-2">
+    <h1 class="text-2xl font-semibold text-slate-900">Reportes y exportaciones</h1>
+    <p class="text-sm text-slate-500">
+      Descarga información clave del negocio según tu rol. Configura los filtros y exporta en los formatos disponibles.
+    </p>
+  </header>
+
+  <ng-container *ngIf="!isEmpty(); else emptyState">
+    <div class="space-y-8">
+      <section *ngFor="let section of modules(); trackBy: trackBySection" class="space-y-4">
+        <header>
+          <h2 class="text-lg font-semibold text-slate-800">{{ section.section }}</h2>
+        </header>
+
+        <div class="grid gap-4 lg:grid-cols-2">
+          <article
+            *ngFor="let report of section.reports; trackBy: trackByReport"
+            class="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+          >
+            <header class="flex items-start gap-4">
+              <div class="flex size-10 items-center justify-center rounded-xl bg-sky-100 text-sky-600">
+                <i class="{{ report.icon || 'fa-solid fa-chart-line' }}"></i>
+              </div>
+              <div class="flex-1">
+                <h3 class="text-base font-semibold text-slate-900">{{ report.title }}</h3>
+                <p class="mt-1 text-sm text-slate-500">{{ report.description }}</p>
+              </div>
+            </header>
+
+            <div class="flex flex-wrap items-center gap-3">
+              <button
+                *ngFor="let action of report.exports; trackBy: trackByExport"
+                type="button"
+                class="rounded-lg border border-sky-600 bg-white px-4 py-2 text-sm font-semibold text-sky-600 hover:bg-sky-50 focus:outline-none focus:ring-2 focus:ring-sky-500/60"
+                (click)="openPreviewDirectly(action)"
+                [disabled]="getStatus(action) === 'loading'"
+              >
+                <ng-container *ngIf="getStatus(action) !== 'loading'; else loading">
+                  <i class="fa-solid fa-eye mr-1"></i>
+                  Ver detalles
+                </ng-container>
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+    </div>
+  </ng-container>
+
+  <!-- Vista previa del reporte (modal fullscreen) -->
+  <div *ngIf="isPreviewOpen()" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4" style="top:-56px; height: calc(100vh + 56px);">
+    <div class="relative max-h-[90vh] w-full max-w-7xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+      <div class="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
+        <h3 class="text-lg font-semibold text-slate-800">Vista Previa del Reporte</h3>
+        <button
+          type="button"
+          (click)="closePreview()"
+          class="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+        >
+          <i class="fa-solid fa-times"></i>
+        </button>
+      </div>
+      <div class="overflow-y-auto p-6" style="max-height: calc(90vh - 80px)">
+        <ng-container #previewContainer></ng-container>
+      </div>
+    </div>
+  </div>
+
+  <ng-template #emptyState>
+    <div class="flex flex-col items-center justify-center space-y-4 rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-sm">
+      <div class="flex size-16 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+        <i class="fa-solid fa-chart-pie text-2xl"></i>
+      </div>
+      <div class="space-y-2">
+        <h2 class="text-lg font-semibold text-slate-800">Aún no tienes reportes asignados</h2>
+        <p class="max-w-sm text-sm text-slate-500">
+          Comunícate con un administrador para habilitar reportes de acuerdo a tu rol.
+        </p>
+      </div>
+    </div>
+  </ng-template>
+</section>
+
+<ng-template #loading>
+  <span class="flex items-center gap-2">
+    <span class="size-2 animate-pulse rounded-full bg-white"></span>
+    Generando...
+  </span>
+</ng-template>

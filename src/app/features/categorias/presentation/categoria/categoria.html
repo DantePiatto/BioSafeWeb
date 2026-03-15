@@ -1,0 +1,101 @@
+<div class="p-6 space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-semibold text-slate-800">Gestión de categorías</h1>
+      <p class="text-sm text-slate-500">Administra las categorías disponibles en la plataforma.</p>
+    </div>
+    <div class="flex gap-3">
+      <button type="button" class="px-4 py-2 rounded-lg bg-primary-400 text-white text-sm font-medium shadow hover:bg-primary-600"
+        (click)="agregarCategoria()">
+        + Nueva categoría
+      </button>
+    </div>
+  </div>
+
+  <div class="mt-4">
+    <app-table
+    [headers]="(vm$ | async)?.headers ?? []"
+    [rows]="(vm$ | async)?.rows ?? []"
+    [total]="(vm$ | async)?.total ?? 0"
+    [pageIndex]="(vm$ | async)?.page ?? 1"
+    [pageSize]="(vm$ | async)?.pageSize ?? 10"
+    [sortKey]="(vm$ | async)?.sort ?? ''"
+    [sortDir]="(vm$ | async)?.dir ?? 'asc'"
+    [loading]="(vm$ | async)?.loading ?? false"
+    (sortChange)="onSort($event.key ?? '', $event.dir)"
+    (pageChange)="onPage($event)"
+    (pageSizeChange)="onPageSize($event)"
+  >
+    <ng-template let-row>
+      <tr class="border-b border-slate-100">
+        <td class="px-4 py-3">
+          <div class="flex items-center gap-3">
+            @if(row.logoUrl || row.imagenUrl){
+            <div class="h-12 w-12 flex items-center justify-center rounded-lg border border-slate-200 bg-white">
+              <img [src]="row.logoUrl || row.imagenUrl" alt="{{ row.nombre }}" class="max-h-full max-w-full object-contain"
+                loading="lazy" decoding="async">
+            </div>
+            }
+            @else{
+            <div
+              class="h-12 w-12 flex items-center justify-center rounded-lg border border-slate-200 bg-indigo-100 text-indigo-600 font-semibold uppercase">
+              {{ row.nombre?.charAt(0) }}
+            </div>
+            }
+            <div class="text-sm text-slate-700 font-medium">{{ row.nombre }}</div>
+          </div>
+        </td>
+        <td class="px-4 py-3 text-sm text-slate-500">{{ row.descripcion }}</td>
+        <td class="px-4 py-3 text-sm text-slate-500 text-right">{{ row.orden }}</td>
+        <td class="px-4 py-3 text-sm">
+          <span class="px-2 py-1 rounded-full text-xs" [ngClass]="row.activo ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'">
+            {{ row.activo ? 'Activa' : 'Inactiva' }}
+          </span>
+        </td>
+        <td class="px-4 py-3 text-sm">
+          <div class="flex items-center gap-2">
+            <button type="button" (click)="ver(row.id)"
+              class="h-9 w-9 rounded-full border border-slate-200 text-slate-500 hover:border-primary-200 hover:text-primary-500"
+              title="Ver">
+              <i class="fa-solid fa-eye"></i>
+              <span
+                class="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-xs font-medium text-white opacity-0 shadow transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+                Ver
+              </span>
+            </button>
+
+            <button type="button" (click)="editar(row.id)"
+              class="h-9 w-9 rounded-full border border-slate-200 text-slate-500 hover:border-primary-200 hover:text-primary-500"
+              title="Editar">
+              <i class="fa-solid fa-pen-to-square text-sm"></i>
+              <span
+                class="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-xs font-medium text-white opacity-0 shadow transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+                Editar
+              </span>
+            </button>
+
+            <button type="button" (click)="showEliminar(row.id, row.nombre)"
+              class="h-9 w-9 rounded-full border border-slate-200 text-slate-500 hover:border-primary-200 hover:text-primary-500"
+              title="Eliminar">
+              <i class="fa-solid fa-trash text-sm"></i>
+              <span
+                class="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-xs font-medium text-white opacity-0 shadow transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+                Eliminar
+              </span>
+            </button>
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+  </app-table>
+  </div>
+
+  <app-alerta-modal
+    [visible]="showAlerta"
+    [message]="mensaje"
+    [btnAceptarVisible]="true"
+    type="warning"
+    (close)="closeAlerta()"
+    (eliminar)="eliminar()"
+  ></app-alerta-modal>
+</div>

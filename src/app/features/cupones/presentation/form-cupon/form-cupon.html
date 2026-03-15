@@ -1,0 +1,180 @@
+<div class="p-6">
+  <div class="max-w-5xl mx-auto">
+    <div class="rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <h2 class="text-lg font-semibold text-slate-800">
+          {{ applicationMode === Estado.edit ? 'Editar Campaña de Cupones'
+          : applicationMode === Estado.view ? 'Ver Campaña de Cupones'
+          : 'Crear Campaña de Cupones' }}
+        </h2>
+        <button class="rounded-lg border border-slate-200 px-3 py-1.5 text-sm hover:bg-slate-50" type="button"
+          (click)="cancelar()">
+          {{ applicationMode === Estado.view ? 'Volver' : 'Cancelar' }}
+        </button>
+      </div>
+
+      <form *ngIf="!(isLoadingForm$ | async)" [formGroup]="form" (ngSubmit)="guardar()" class="px-6 py-5 space-y-6">
+
+        <div>
+          <label class="block text-sm text-slate-600 mb-1">Nombre de la Campaña <span
+              class="text-rose-500">*</span></label>
+          <input formControlName="nombre" type="text"
+            class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-slate-200"
+            placeholder="Campaña Black Friday 2025" />
+          <p *ngIf="form.get('nombre')?.touched && form.get('nombre')?.invalid" class="mt-1 text-xs text-rose-600">
+            El nombre es obligatorio.</p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-5" 
+             [ngClass]="{'md:grid-cols-3': mostrarValorDescuento && mostrarTopeDescuento, 
+                         'md:grid-cols-2': (mostrarValorDescuento && !mostrarTopeDescuento) || (!mostrarValorDescuento && mostrarTopeDescuento),
+                         'md:grid-cols-1': !mostrarValorDescuento && !mostrarTopeDescuento}">
+          <div>
+            <label class="block text-sm text-slate-600 mb-1">
+              Tipo de Descuento <span class="text-rose-500">*</span>
+            </label>
+            <select
+              formControlName="tipoDescuentoId"
+              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-slate-200 focus:outline-none bg-white"
+            >
+              <option
+                *ngIf="(tiposDescuento$ | async)?.isLoading"
+                [value]="null"
+                disabled
+                selected
+              >
+                Cargando...
+              </option>
+              <option
+                *ngIf="!(tiposDescuento$ | async)?.isLoading"
+                [value]="null"
+                disabled
+                selected
+              >
+                Seleccione...
+              </option>
+              <option
+                *ngFor="let t of (tiposDescuento$ | async)?.items"
+                [value]="t.id"
+              >
+                {{ t.nombre }}
+              </option>
+            </select>
+            <p
+              *ngIf="form.get('tipoDescuentoId')?.touched && form.get('tipoDescuentoId')?.invalid"
+              class="mt-1 text-xs text-rose-600"
+            >
+              El tipo es obligatorio.
+            </p>
+          </div>
+
+          <div *ngIf="mostrarValorDescuento">
+            <label class="block text-sm text-slate-600 mb-1">
+              Valor Descuento <span class="text-rose-500">*</span>
+            </label>
+            <input formControlName="valorDescuento" type="number" min="0" step="0.01"
+              [max]="form.get('tipoDescuentoId')?.value === TIPO_PORCENTAJE ? 100 : null"
+              appOnlyNumbers
+              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-slate-200"
+              [placeholder]="form.get('tipoDescuentoId')?.value === TIPO_PORCENTAJE ? '10' : 'Ej: 50.00'" />
+            <p *ngIf="form.get('valorDescuento')?.touched && form.get('valorDescuento')?.invalid"
+              class="mt-1 text-xs text-rose-600">
+              {{ form.get('tipoDescuentoId')?.value === TIPO_PORCENTAJE ? 'El porcentaje es obligatorio (0-100%)' : 'El monto fijo es obligatorio (mínimo 0)' }}
+            </p>
+            <p *ngIf="form.get('tipoDescuentoId')?.value === TIPO_PORCENTAJE" class="mt-1 text-xs text-slate-500">Porcentaje de descuento (0-100%)</p>
+          </div>
+
+          <div *ngIf="mostrarTopeDescuento">
+            <label class="block text-sm text-slate-600 mb-1">Tope de Descuento</label>
+            <input formControlName="topeDescuento" type="number" min="0" step="0.01"
+              appOnlyNumbers
+              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-slate-200"
+              [placeholder]="form.get('tipoDescuentoId')?.value === TIPO_PORCENTAJE ? 'Ej: 50.00' : 'Ej: 10.00'" />
+            <p class="mt-1 text-xs text-slate-500">
+              {{ form.get('tipoDescuentoId')?.value === TIPO_PORCENTAJE ? 
+                 'Deje en 0 o vacío para aplicar el descuento sin tope' : 
+                 'Deje en 0 o vacío para cubrir el costo total del envío.' }}
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div>
+            <label class="block text-sm text-slate-600 mb-1">Monto Mínimo <span class="text-rose-500">*</span></label>
+            <input formControlName="montoMinimo" type="number" min="0" step="0.01"
+              appOnlyNumbers
+              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-slate-200"
+              placeholder="0.00" />
+            <p *ngIf="form.get('montoMinimo')?.touched && form.get('montoMinimo')?.invalid"
+              class="mt-1 text-xs text-rose-600">Requerido (mínimo 0).</p>
+          </div>
+
+          <div>
+            <label class="block text-sm text-slate-600 mb-1">Canal <span class="text-rose-500">*</span></label>
+            <select formControlName="canal"
+              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-slate-200 focus:outline-none bg-white">
+              <option *ngFor="let c of canales" [value]="c.value">{{ c.label }}</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div>
+            <label class="block text-sm text-slate-600 mb-1">Fecha Inicio <span class="text-rose-500">*</span></label>
+            <input formControlName="fechaInicio" type="date"
+              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-slate-200" />
+            <p *ngIf="form.get('fechaInicio')?.touched && form.get('fechaInicio')?.invalid"
+              class="mt-1 text-xs text-rose-600">La fecha de inicio es obligatoria.</p>
+          </div>
+
+          <div>
+            <label class="block text-sm text-slate-600 mb-1">Fecha Fin <span class="text-rose-500">*</span></label>
+            <input formControlName="fechaFin" type="date"
+              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-slate-200" />
+            <p *ngIf="form.get('fechaFin')?.touched && form.get('fechaFin')?.invalid"
+              class="mt-1 text-xs text-rose-600">La fecha de fin es obligatoria.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div>
+            <label class="block text-sm text-slate-600 mb-1">Límite Total de Usos <span class="text-rose-500">*</span></label>
+            <input formControlName="limiteTotalUsos" type="number" min="1" step="1"
+              appOnlyNumbers [allowDecimal]="false"
+              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-slate-200"
+              placeholder="Ej: 100" />
+            <p *ngIf="form.get('limiteTotalUsos')?.touched && form.get('limiteTotalUsos')?.invalid" class="mt-1 text-xs text-rose-600">
+              Requerido (mínimo 1).</p>
+          </div>
+
+          <div>
+            <label class="block text-sm text-slate-600 mb-1">Límite por Usuario <span class="text-rose-500">*</span></label>
+            <input formControlName="limiteTotalPorUsuarios" type="number" min="1" step="1"
+              appOnlyNumbers [allowDecimal]="false"
+              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-slate-200"
+              placeholder="Ej: 1" />
+            <p *ngIf="form.get('limiteTotalPorUsuarios')?.touched && form.get('limiteTotalPorUsuarios')?.invalid" class="mt-1 text-xs text-rose-600">
+              Requerido (mínimo 1).</p>
+          </div>
+        </div>
+
+        <div *ngIf="applicationMode !== Estado.view" class="flex justify-end gap-3 pt-4 border-t border-slate-100">
+          <button type="button" (click)="cancelar()"
+            class="rounded-lg border border-slate-200 px-4 py-2 text-sm hover:bg-slate-50">
+            Cancelar
+          </button>
+          <button type="submit" [disabled]="(isSaving$ | async) || form.invalid || (applicationMode === Estado.edit && !formHasChanges)"
+            class="rounded-lg bg-slate-800 px-4 py-2 text-sm text-white hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed">
+            {{ (isSaving$ | async) ? 'Guardando...' : 'Guardar Campaña' }}
+          </button>
+        </div>
+        <div *ngIf="applicationMode === Estado.view" class="flex justify-end pt-4 border-t border-slate-100">
+          <button type="button" (click)="cancelar()"
+            class="rounded-lg border border-slate-200 px-4 py-2 text-sm hover:bg-slate-50">
+            Volver
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

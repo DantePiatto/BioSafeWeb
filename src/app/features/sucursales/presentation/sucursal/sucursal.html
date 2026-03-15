@@ -1,0 +1,84 @@
+<div class="p-6" *ngIf="vm$ | async as vm">
+  <!-- Header -->
+  <div class="flex items-center justify-between mb-5">
+    <h1 class="text-xl font-semibold text-slate-800">Gestión de Sucursales</h1>
+
+    <div class="flex items-end gap-3">
+      <app-negocio-selector 
+        *ngIf="!isBranchAdmin()"
+        (negocioSelected)="onNegocioSelected($event)"
+        [showTodos]="true"
+        [resetTrigger]="selectorResetTrigger">
+      </app-negocio-selector>
+
+      <div class="items-end">
+        <button 
+          *ngIf="!isBranchAdmin()" (click)="agregar()" 
+          [disabled]="!selectedRestauranteId"
+          class="rounded-lg bg-primary-400 px-4 py-2 text-white text-sm font-medium shadow hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed">
+          + Agregar Sucursal
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="flex flex-wrap items-center gap-3 mb-4">
+    <div class="relative">
+      <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+        <circle cx="11" cy="11" r="7" stroke-width="2" />
+        <path d="m21 21-4.3-4.3" stroke-width="2" stroke-linecap="round" />
+      </svg>
+      <input placeholder="Buscar" (input)="onSearch($any($event.target).value)"
+        class="w-64 rounded-lg border border-slate-200 pl-9 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-200" />
+    </div>
+  </div>
+
+  <!-- Table -->
+  <app-table [headers]="vm.headers" [rows]="vm.rows" [total]="vm.total" [pageIndex]="vm.page" [pageSize]="vm.pageSize"
+    [sortKey]="vm.sort || 'nombre'" [sortDir]="vm.dir || 'asc'" [loading]="vm.loading"
+    (sortChange)="onSort($event.key!, $event.dir)" (pageChange)="onPage($event)" (pageSizeChange)="onPageSize($event)">
+    <ng-template let-row>
+      <tr class="hover:bg-slate-50">
+        <td class="px-4 py-3">{{ row.nombre }}</td>
+        <td class="px-4 py-3 text-slate-700">{{ row.direccion }}</td>
+        <td class="px-4 py-3 text-slate-700">
+          {{ row.telefono ? (row.telefono | mask: '000 000 000') : '-' }}
+        </td>
+        <td class="px-4 py-3 text-slate-700">{{ row.negocio || '-' }}</td>
+        <td class="px-4 py-3">
+          <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset"
+            [ngClass]="row.activo ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-slate-100 text-slate-600 ring-slate-200'">
+            {{ row.activo ? 'Activo' : 'Inactivo' }}
+          </span>
+        </td>
+        <td class="px-4 py-3">
+          <div class="flex items-center gap-2">
+            <button type="button" (click)="ver(row.id)"
+              class="h-9 w-9 rounded-full border border-slate-200 text-slate-500 hover:border-primary-200 hover:text-primary-500"
+              title="Ver">
+              <i class="fa-solid fa-eye"></i>
+              <span class="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-xs font-medium text-white opacity-0 shadow transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">Ver</span>
+            </button>
+
+            <button type="button" (click)="editar(row.id, row.negocioId)"
+              class="h-9 w-9 rounded-full border border-slate-200 text-slate-500 hover:border-primary-200 hover:text-primary-500"
+              title="Editar">
+              <i class="fa-solid fa-pen-to-square text-sm"></i>
+              <span class="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-xs font-medium text-white opacity-0 shadow transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">Editar</span>
+            </button>
+
+            <button type="button" (click)="asignarUsuario(row.nombre, row.id)"
+              *ngIf="!isBranchAdmin()"
+              class="h-9 w-9 rounded-full border border-slate-200 text-slate-500 hover:border-primary-200 hover:text-primary-500"
+              title="Asignar Usuario">
+                <i class="fa-solid fa-user-plus text-sm"></i>
+                <span class="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-xs font-medium text-white opacity-0 shadow transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">Asignar Usuario</span>
+          </button>
+
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+  </app-table>
+</div>

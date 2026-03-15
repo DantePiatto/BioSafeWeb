@@ -1,0 +1,413 @@
+<div class="p-6">
+  <div class="max-w-5xl mx-auto">
+    <div class="rounded-xl border border-slate-200 bg-white shadow-sm">
+
+      <!-- Header -->
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <h2 class="text-lg font-semibold text-slate-800">
+          {{ applicationMode === Estado.edit ? 'Editar Promoción'
+          : applicationMode === Estado.view ? 'Ver Promoción'
+          : 'Agregar Promoción' }}
+        </h2>
+        <button class="rounded-lg border border-slate-200 px-3 py-1.5 text-sm hover:bg-slate-50" type="button"
+          (click)="cancelar()">
+          {{ applicationMode === Estado.view ? 'Volver' : 'Cancelar' }}
+        </button>
+      </div>
+
+      <!-- Skeleton -->
+      <div *ngIf="isLoadingForm$ | async" class="px-6 py-5 space-y-6 animate-pulse select-none">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="h-9 rounded bg-slate-100"></div>
+          <div class="h-9 rounded bg-slate-100"></div>
+        </div>
+
+        <div class="h-24 rounded bg-slate-100"></div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div class="h-9 rounded bg-slate-100"></div>
+          <div class="h-9 rounded bg-slate-100"></div>
+          <div class="h-9 rounded bg-slate-100"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div class="h-9 rounded bg-slate-100"></div>
+          <div class="h-9 rounded bg-slate-100"></div>
+          <div class="h-9 rounded bg-slate-100"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="h-9 rounded bg-slate-100"></div>
+          <div class="h-9 rounded bg-slate-100"></div>
+        </div>
+
+        <div class="h-48 rounded bg-slate-100"></div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="h-32 rounded bg-slate-100"></div>
+          <div class="h-32 rounded bg-slate-100"></div>
+        </div>
+
+        <div class="h-6 w-40 rounded bg-slate-100"></div>
+
+        <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
+          <div class="h-9 w-24 rounded bg-slate-100"></div>
+          <div class="h-9 w-32 rounded bg-slate-100"></div>
+        </div>
+      </div>
+
+      <!-- FORMULARIO REAL -->
+      <form *ngIf="!(isLoadingForm$ | async)" [formGroup]="form" (ngSubmit)="guardar()" class="px-6 py-5 space-y-6">
+
+        <!-- Sucursal + Nombre -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div>
+            <label class="block text-sm text-slate-600 mb-1">Sucursal <span class="text-rose-500">*</span></label>
+            <select formControlName="sucursalId"
+              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-slate-200">
+
+              <option [value]="null" disabled selected>Seleccione sucursal...</option>
+
+              <ng-container *ngFor="let s of (sucursales$ | async)?.items">
+                <option [value]="s.id">{{ s.nombre }}</option>
+              </ng-container>
+
+            </select>
+
+            <p *ngIf="form.get('sucursalId')?.touched && form.get('sucursalId')?.invalid"
+              class="mt-1 text-xs text-rose-600">La sucursal es obligatoria.</p>
+          </div>
+
+          <div>
+            <label class="block text-sm text-slate-600 mb-1">Nombre <span class="text-rose-500">*</span></label>
+            <input formControlName="nombre" type="text"
+              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-slate-200"
+              placeholder="Descuento de verano" />
+
+            <p *ngIf="form.get('nombre')?.touched && form.get('nombre')?.invalid"
+              class="mt-1 text-xs text-rose-600">El nombre es obligatorio.</p>
+          </div>
+        </div>
+
+        <!-- Descripción -->
+        <div>
+          <label class="block text-sm text-slate-600 mb-1">Descripción <span class="text-rose-500">*</span></label>
+          <textarea formControlName="descripcion" rows="3"
+            class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-slate-200"
+            placeholder="Describe los detalles de la promoción"></textarea>
+
+          <p *ngIf="form.get('descripcion')?.touched && form.get('descripcion')?.invalid"
+            class="mt-1 text-xs text-rose-600">La descripción es obligatoria.</p>
+        </div>
+
+        <!-- Tipo descuento + valor + tope -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+
+          <!-- Tipo -->
+          <div>
+            <label class="block text-sm text-slate-600 mb-1">Tipo <span class="text-rose-500">*</span></label>
+
+            <select formControlName="tipoDescuentoId"
+              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-slate-200">
+
+              <option [value]="null" disabled selected>Seleccione...</option>
+              <option *ngFor="let t of (tiposPromocion$ | async)?.items" [value]="t.id">{{ t.nombre }}</option>
+
+            </select>
+
+            <p *ngIf="form.get('tipoDescuentoId')?.touched && form.get('tipoDescuentoId')?.invalid"
+              class="mt-1 text-xs text-rose-600">
+              El tipo es obligatorio.
+            </p>
+          </div>
+
+          <!-- Valor descuento -->
+          <ng-container *ngIf="mostrarValorDescuento; else valorNoAplica">
+            <div>
+              <label class="block text-sm text-slate-600 mb-1">Valor Descuento <span class="text-rose-500">*</span></label>
+              <input formControlName="valorDescuento" type="number" min="0" step="0.01"
+                class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-slate-200"
+                placeholder="10" />
+              <p *ngIf="form.get('valorDescuento')?.touched && form.get('valorDescuento')?.invalid"
+                class="mt-1 text-xs text-rose-600">
+                {{
+                  form.get('valorDescuento')?.errors?.['min'] ? 'Debe ser mayor a 0.' :
+                  form.get('valorDescuento')?.errors?.['max'] ? 'Debe ser menor o igual a 100.' :
+                  'El valor es obligatorio.'
+                }}
+              </p>
+            </div>
+          </ng-container>
+
+          <ng-template #valorNoAplica>
+            <div class="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-sm bg-slate-50 text-slate-600">
+              Este tipo no requiere valor de descuento.
+            </div>
+          </ng-template>
+
+          <!-- Tope descuento -->
+          <ng-container *ngIf="mostrarTopeDescuento; else topeNoAplica">
+            <div>
+              <label class="block text-sm text-slate-600 mb-1">Tope Descuento</label>
+              <input formControlName="topeDescuento" type="number" min="0" step="0.01"
+                class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-slate-200"
+                placeholder="Máx descuento" />
+              <p *ngIf="form.get('topeDescuento')?.touched && form.get('topeDescuento')?.invalid"
+                class="mt-1 text-xs text-rose-600">Monto mínimo 0.</p>
+            </div>
+          </ng-container>
+
+          <ng-template #topeNoAplica>
+            <div class="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-sm bg-slate-50 text-slate-600">
+              No aplica para tipo monto fijo.
+            </div>
+          </ng-template>
+        </div>
+
+        <!-- Monto mínimo, prioridad, canal -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+
+          <div>
+            <label class="block text-sm text-slate-600 mb-1">Monto Mínimo <span class="text-rose-500">*</span></label>
+            <input formControlName="montoMinimo" type="number" min="0" step="0.01"
+              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-slate-200" />
+          </div>
+
+          <div>
+            <label class="block text-sm text-slate-600 mb-1">Prioridad <span class="text-rose-500">*</span></label>
+            <input formControlName="prioridad" type="number" min="1"
+              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-slate-200" />
+          </div>
+
+          <div>
+            <label class="block text-sm text-slate-600 mb-1">Canal <span class="text-rose-500">*</span></label>
+            <select formControlName="canal"
+              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-slate-200 bg-white">
+              <option value="WEB">Web</option>
+              <option value="APP">App</option>
+              <option value="TODOS">Todos</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Fechas -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+          <div>
+            <label class="block text-sm text-slate-600 mb-1">Fecha Inicio <span class="text-rose-500">*</span></label>
+            <input formControlName="fechaInicio" type="date"
+              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-slate-200" />
+          </div>
+
+          <div>
+            <label class="block text-sm text-slate-600 mb-1">Fecha Fin <span class="text-rose-500">*</span></label>
+            <input formControlName="fechaFin" type="date"
+              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-slate-200" />
+          </div>
+
+        </div>
+
+        <!-- Tipo aplicación -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+          <div>
+            <label class="block text-sm text-slate-600 mb-1">Aplicar promoción a</label>
+
+            <select formControlName="tipoAplicacionId"
+              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-slate-200">
+
+              <option [value]="null">Selecciona una opción...</option>
+              <option *ngFor="let opcion of (tipoAplicacionOpciones$ | async)?.items" [value]="opcion.id">
+                {{ opcion.nombre }}
+              </option>
+
+            </select>
+
+            <p class="mt-1 text-xs text-slate-500">
+              Si no seleccionas una opción, aplicará a toda la sucursal.
+            </p>
+          </div>
+
+          <div *ngIf="requiereCategorias || requiereProductos" class="text-sm text-slate-500">
+            Selecciona los elementos afectados.
+          </div>
+        </div>
+
+        <!-- Categorías -->
+        <div *ngIf="requiereCategorias" class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-sm font-medium text-slate-600">Categorías</label>
+            <span class="text-xs text-slate-500">
+              Seleccionadas: {{ form.get('categorias')?.value?.length }}
+            </span>
+          </div>
+
+          <div class="rounded-lg border border-slate-200 bg-white">
+            <div *ngIf="(categorias$ | async)?.isLoading" class="p-4 space-y-3 animate-pulse">
+              <div *ngFor="let _ of [1,2,3,4]" class="h-4 bg-slate-200 rounded"></div>
+            </div>
+
+            <ng-container *ngIf="!(categorias$ | async)?.isLoading">
+
+              <div *ngIf="(categorias$ | async)?.items?.length; else noCategorias"
+                class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-3 max-h-64 overflow-y-auto">
+
+                <label *ngFor="let cat of (categorias$ | async)?.items"
+                  class="flex items-center gap-2 text-sm text-slate-600 border border-slate-200 rounded-lg px-3 py-2">
+
+                  <input type="checkbox" [disabled]="isViewMode"
+                    [checked]="isCategoriaSelected(cat.id)"
+                    (change)="toggleCategoria(cat.id)"
+                    class="rounded border-slate-300 text-primary-500 focus:ring-primary-500" />
+
+                  <span class="truncate">{{ cat.nombre }}</span>
+                </label>
+
+              </div>
+
+              <ng-template #noCategorias>
+                <p class="p-4 text-sm text-slate-500">No hay categorías disponibles.</p>
+              </ng-template>
+
+            </ng-container>
+          </div>
+        </div>
+
+        <!-- Productos -->
+        <div *ngIf="requiereProductos" class="space-y-2">
+
+          <div class="flex items-center justify-between">
+            <label class="text-sm font-medium text-slate-600">Productos</label>
+            <span class="text-xs text-slate-500">Seleccionados: {{ form.get('productos')?.value?.length }}</span>
+          </div>
+
+          <div class="rounded-lg border border-slate-200 bg-white">
+
+            <div *ngIf="(productos$ | async)?.isLoading" class="p-4 space-y-3 animate-pulse">
+              <div *ngFor="let _ of [1,2,3,4]" class="h-4 bg-slate-200 rounded"></div>
+            </div>
+
+            <ng-container *ngIf="!(productos$ | async)?.isLoading">
+
+              <div *ngIf="(productos$ | async)?.items?.length; else noProductos"
+                class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-3 max-h-64 overflow-y-auto">
+
+                <label *ngFor="let prod of (productos$ | async)?.items"
+                  class="flex items-center gap-2 text-sm text-slate-600 border border-slate-200 rounded-lg px-3 py-2">
+
+                  <input type="checkbox" [disabled]="isViewMode"
+                    [checked]="isProductoSelected(prod.id)"
+                    (change)="toggleProducto(prod.id)"
+                    class="rounded border-slate-300 text-primary-500 focus:ring-primary-500" />
+
+                  <span class="truncate">{{ prod.nombre }}</span>
+                </label>
+              </div>
+
+              <ng-template #noProductos>
+                <p class="p-4 text-sm text-slate-500">
+                  {{
+                    form.get('sucursalId')?.value
+                      ? 'No hay productos para la sucursal seleccionada.'
+                      : 'Selecciona una sucursal.'
+                  }}
+                </p>
+              </ng-template>
+
+            </ng-container>
+          </div>
+        </div>
+
+        <!-- Imagen -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+
+          <div>
+            <label class="block text-sm text-slate-600 mb-2">Imagen del descuento</label>
+
+            <div class="rounded-lg border border-dashed border-slate-300 bg-slate-50/70 p-4 flex items-center justify-center min-h-[200px]">
+
+              <ng-container *ngIf="imagenPreview; else noImg">
+                <img [src]="imagenPreview" alt="Imagen de la promoción"
+                  class="max-h-52 w-full object-contain rounded-lg shadow-sm" />
+              </ng-container>
+
+              <ng-template #noImg>
+                <div class="text-center text-slate-500 text-sm flex flex-col items-center gap-2">
+                  <i class="fa-regular fa-image text-3xl"></i>
+                  <span>No se ha cargado una imagen</span>
+                </div>
+              </ng-template>
+
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 mt-3" *ngIf="applicationMode !== Estado.view">
+
+              <label
+                class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-4 py-2 text-sm cursor-pointer hover:border-slate-300">
+                <i class="fa-solid fa-arrow-up-from-bracket text-xs"></i>
+                <span>Subir imagen</span>
+                <input type="file" accept="image/*" class="hidden" (change)="onImagenChange($event)" />
+              </label>
+
+              <button type="button" (click)="quitarImagenSeleccionada()" [disabled]="!imagenFile"
+                class="rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                Quitar selección
+              </button>
+
+              <span class="text-xs text-slate-500">Formatos JPG/PNG, máx. {{ MAX_IMAGE_MB }}MB.</span>
+            </div>
+          </div>
+
+          <!-- Mostrar imagen completa -->
+          <div class="space-y-3">
+            <label class="block text-sm text-slate-600">Mostrar imagen completa en Flutter</label>
+
+            <p class="text-sm text-slate-500">
+              Activa esta opción si deseas que la imagen se muestre sin recortes en la app móvil.
+            </p>
+
+            <label class="inline-flex items-center gap-3 cursor-pointer">
+              <span class="text-xs text-slate-500 uppercase">Recortada</span>
+
+              <div class="relative">
+                <input type="checkbox" formControlName="mostrarImagenCompleta" class="sr-only peer" />
+
+                <div class="h-6 w-12 rounded-full bg-slate-300 peer-checked:bg-emerald-500 transition-all"></div>
+                <span class="absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-all peer-checked:translate-x-6"></span>
+              </div>
+
+              <span class="text-xs text-slate-500 uppercase">Completa</span>
+            </label>
+
+            <p class="text-xs text-slate-500">Impacta la visualización móvil.</p>
+          </div>
+
+        </div>
+
+        <!-- Botones -->
+        <div *ngIf="applicationMode !== Estado.view"
+          class="flex justify-end gap-3 pt-4 border-t border-slate-100">
+
+          <button type="button" (click)="cancelar()"
+            class="rounded-lg border border-slate-200 px-4 py-2 text-sm hover:bg-slate-50">
+            Cancelar
+          </button>
+
+          <button type="submit" [disabled]="(isSaving$ | async) || form.invalid"
+            class="btn btn-primary">
+            {{ (isSaving$ | async) ? 'Guardando...' : 'Guardar' }}
+          </button>
+        </div>
+
+        <div *ngIf="applicationMode === Estado.view"
+          class="flex justify-end pt-4 border-t border-slate-100">
+          <button type="button" (click)="cancelar()"
+            class="rounded-lg border border-slate-200 px-4 py-2 text-sm hover:bg-slate-50">
+            Volver
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+</div>

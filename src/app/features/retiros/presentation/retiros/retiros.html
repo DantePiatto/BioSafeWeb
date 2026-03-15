@@ -1,0 +1,108 @@
+<div class="p-6 space-y-4" *ngIf="vm$ | async as vm">
+  <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+    <div>
+      <h1 class="text-xl font-semibold text-slate-800">Solicitudes de Retiros</h1>
+      <p class="text-sm text-slate-500">Filtra y revisa el estado de las solicitudes de retiro de los repartidores.</p>
+    </div>
+    <div class="flex gap-2">
+      <button type="button" (click)="applyFilters()"
+        class="rounded-lg border border-primary-200 px-4 py-2 text-sm font-medium text-primary-600 hover:bg-primary-50">
+        Aplicar filtros
+      </button>
+      <button type="button" (click)="clearFilters()"
+        class="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">
+        Limpiar
+      </button>
+    </div>
+  </div>
+
+  <form [formGroup]="filterForm" class="grid gap-3 md:grid-cols-4 pb-6">
+    <div class="flex flex-col gap-1">
+      <label class="text-sm font-medium text-slate-700">Estado</label>
+      <select formControlName="estado" (change)="applyFilters()"
+        class="rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-200">
+        <option [ngValue]="null">Todos</option>
+        <option *ngFor="let estado of estadoOptions" [value]="estado.value">
+          {{ estado.label }}
+        </option>
+      </select>
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label class="text-sm font-medium text-slate-700">Repartidor</label>
+      <select formControlName="repartidorId" (change)="applyFilters()"
+        class="rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-200">
+        <option [ngValue]="null">Todos</option>
+        <option *ngIf="vm.repartidoresLoading" disabled>Cargando...</option>
+        <option *ngFor="let rep of vm.repartidores" [value]="rep.id">
+          {{ rep.nombres || '-' }} {{ rep.apellidos || '' }} - {{ rep.placa || rep.vehiculo || '' }}
+        </option>
+      </select>
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label class="text-sm font-medium text-slate-700">Desde</label>
+      <input type="date" formControlName="desde" (change)="applyFilters()"
+        class="rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-200" />
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label class="text-sm font-medium text-slate-700">Hasta</label>
+      <input type="date" formControlName="hasta" (change)="applyFilters()"
+        class="rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-200" />
+    </div>
+  </form>
+
+  <app-table [headers]="vm.headers" [rows]="vm.rows" [total]="vm.total" [pageIndex]="vm.page" [pageSize]="vm.pageSize"
+    [loading]="vm.loading" [trackBy]="trackByRetiro" (pageChange)="onPage($event)" (pageSizeChange)="onPageSize($event)">
+    <ng-template let-row>
+      <tr class="hover:bg-slate-50">
+        <td class="px-4 py-3">
+          <div class="text-sm font-semibold text-slate-800 truncate">
+            {{ row.repartidorNombres }} {{ row.repartidorApellidos }}
+          </div>
+          <div class="text-xs text-slate-500 truncate">ID: {{ row.repartidorId }}</div>
+        </td>
+
+        <td class="px-4 py-3">
+          <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset"
+            [ngClass]="estadoBadgeClass(row.estado)">
+            {{ row.estado }}
+          </span>
+        </td>
+
+        <td class="px-4 py-3 text-right text-sm text-slate-800">
+          {{ (row.montoSolicitado || 0) / 100 | currency : row.moneda || 'PEN' : 'symbol' : '1.2-2' }}
+        </td>
+
+        <td class="px-4 py-3 text-right text-sm text-slate-800">
+          {{ (row.montoNeto || 0) / 100 | currency : row.moneda || 'PEN' : 'symbol' : '1.2-2' }}
+        </td>
+
+        <td class="px-4 py-3 text-right text-sm text-slate-800">
+          {{ (row.saldoEnProcesoCents || 0) / 100 | currency : row.moneda || 'PEN' : 'symbol' : '1.2-2' }}
+        </td>
+
+        <td class="px-4 py-3 text-right text-sm text-slate-800">
+          {{ (row.saldoTotalCents || 0) / 100 | currency : row.moneda || 'PEN' : 'symbol' : '1.2-2' }}
+        </td>
+
+        <td class="px-4 py-3 text-sm text-slate-700 truncate" [title]="row.cuentaDestino">
+          {{ row.cuentaDestino }}
+        </td>
+
+        <td class="px-4 py-3 text-sm text-slate-600">
+          {{ row.fechaSolicitud | date : 'medium' }}
+        </td>
+
+        <td class="px-4 py-3 text-right">
+          <button type="button" (click)="verDetalle(row.retiroId)"
+            class="h-9 w-9 rounded-full border border-slate-200 text-slate-500 hover:border-primary-200 hover:text-primary-500"
+            title="Ver detalle">
+            <i class="fa-solid fa-eye"></i>
+          </button>
+        </td>
+      </tr>
+    </ng-template>
+  </app-table>
+</div>

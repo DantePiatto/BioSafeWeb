@@ -1,0 +1,159 @@
+<!-- Contenedor -->
+<div class="p-6">
+  <div class="max-w-5xl mx-auto space-y-6">
+    <!-- Card -->
+    <div class="section-card overflow-hidden">
+      <!-- Header -->
+      <div class="section-header">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="space-y-2">
+            <span class="text-[11px] uppercase tracking-[0.35em] text-white/70">Productos</span>
+            <div class="flex items-center gap-3">
+              <h2 class="text-xl font-semibold text-white">Modificadores del Producto</h2>
+              <span class="badge-mode border-indigo-200 bg-indigo-50 text-indigo-600">
+                Editar
+              </span>
+            </div>
+            <p class="max-w-2xl text-sm text-white/80">
+              Vincula grupos de modificadores y define su prioridad para este producto.
+            </p>
+          </div>
+          <button class="btn btn-soft" type="button" (click)="volver()">
+            Volver
+          </button>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="px-6 py-5 space-y-6">
+        <!-- Header interno con botón agregar -->
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-lg font-semibold text-slate-800">Grupos vinculados</h3>
+            <p class="text-sm text-slate-500">
+              Administra los grupos de modificadores asociados a este producto.
+            </p>
+          </div>
+          
+          <button type="button" 
+            *ngIf="mode === Estado.edit" 
+            (click)="abrirSelectorGrupos()"
+            class="inline-flex items-center gap-2 rounded-lg bg-primary-400 px-4 py-2 text-sm font-medium text-white shadow hover:bg-primary-600 transition-colors">
+            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm.75-11.25a.75.75 0 00-1.5 0v2.5h-2.5a.75.75 0 000 1.5h2.5v2.5a.75.75 0 001.5 0v-2.5h2.5a.75.75 0 000-1.5h-2.5v-2.5z" clip-rule="evenodd" />
+            </svg>
+            Añadir grupo
+          </button>
+        </div>
+
+        <!-- Estado vacío -->
+        <ng-container *ngIf="gruposModificadores$ | async as gruposModificadores">
+          <div *ngIf="gruposModificadores.length === 0"
+            class="text-center py-12 border-2 border-dashed border-slate-200 rounded-lg bg-slate-50">
+            <svg class="mx-auto h-12 w-12 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+            </svg>
+            <h4 class="mt-4 text-sm font-medium text-slate-800">No hay grupos de modificadores</h4>
+            <p class="mt-1 text-sm text-slate-500">Este producto aún no tiene grupos de modificadores vinculados.</p>
+            
+            <button type="button" 
+              *ngIf="mode === Estado.edit" 
+              (click)="abrirSelectorGrupos()"
+              class="mt-4 inline-flex items-center gap-2 rounded-lg bg-primary-400 px-4 py-2 text-sm font-medium text-white shadow hover:bg-primary-600 transition-colors">
+              <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm.75-11.25a.75.75 0 00-1.5 0v2.5h-2.5a.75.75 0 000 1.5h2.5v2.5a.75.75 0 001.5 0v-2.5h2.5a.75.75 0 000-1.5h-2.5v-2.5z" clip-rule="evenodd" />
+              </svg>
+              Añadir primer grupo
+            </button>
+          </div>
+
+          <!-- Lista de grupos -->
+          <div *ngIf="gruposModificadores.length > 0" class="space-y-4">
+            <div *ngFor="let productoGrupo of gruposModificadores; let i = index"
+              class="rounded-lg border border-slate-200 bg-white p-4 animate-slide-in">
+              
+              <!-- Header del grupo -->
+              <div class="flex items-start justify-between mb-2">
+                <div class="flex-1">
+                  <h4 class="text-base font-semibold text-slate-800">{{ productoGrupo.grupo.nombre }}</h4>
+                  <p class="text-sm text-slate-500 mt-1">{{ getSeleccionTexto(productoGrupo.grupo) }}</p>
+                </div>
+
+                <div class="flex items-center gap-3">
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm text-slate-600">Prioridad</span>
+                    <input type="number" [value]="productoGrupo.prioridad" 
+                           min="1" max="5"
+                           [readonly]="mode === Estado.view"
+                           [class.bg-slate-50]="mode === Estado.view"
+                           [class.bg-white]="mode === Estado.edit"
+                           (change)="onPrioridadChange(productoGrupo.id, $event)"
+                           class="w-16 rounded border border-slate-200 px-2 py-1 text-sm text-center" />
+                  </div>
+
+                  <button type="button" *ngIf="mode === Estado.edit"
+                          (click)="eliminarGrupo(productoGrupo.id, productoGrupo.grupo.nombre)"
+                          class="ml-2 text-rose-600 hover:text-rose-800 transition-colors">
+                    <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                      <path fill-rule="evenodd" d="M8.75 1A2.75 2.75 0 006 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 10.23 1.482l.149-.022.841 10.518A2.75 2.75 0 007.596 19h4.807a2.75 2.75 0 002.742-2.53l.841-10.52.149.023a.75.75 0 00.23-1.482A41.03 41.03 0 0014 4.193V3.75A2.75 2.75 0 0011.25 1h-2.5zM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4zM8.58 7.72a.75.75 0 00-1.5.06l.3 7.5a.75.75 0 101.5-.06l-.3-7.5zm4.34.06a.75.75 0 10-1.5-.06l-.3 7.5a.75.75 0 101.5.06l.3-7.5z" clip-rule="evenodd" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Botón expandir/colapsar -->
+              <button type="button" (click)="toggleGrupo(productoGrupo.grupo.id)"
+                class="flex items-center gap-2 text-sm text-slate-600 hover:text-slate-800 mt-3">
+                <svg class="h-4 w-4 transition-transform" [class.rotate-180]="isGrupoExpanded(productoGrupo.grupo.id)"
+                  viewBox="0 0 20 20" fill="currentColor">
+                  <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.06 1.06l-4.24 4.24a.75.75 0 01-1.06 0L5.25 8.27a.75.75 0 01-.02-1.06z" clip-rule="evenodd" />
+                </svg>
+                Ver modificadores
+              </button>
+
+              <!-- Lista de modificadores (expandible) -->
+              <div *ngIf="isGrupoExpanded(productoGrupo.grupo.id)" class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3 pl-6">
+                <div *ngFor="let mod of productoGrupo.grupo.modificadores"
+                  class="flex items-center justify-between p-3 rounded-lg bg-slate-50 border border-slate-100">
+                  <div>
+                    <p class="text-sm font-medium text-slate-800">{{ mod.nombre }}</p>
+                    <p class="text-xs text-slate-500">Máx: {{ mod.cantidadMaxima }}</p>
+                  </div>
+                  <span class="text-sm font-medium text-slate-700">
+                    + {{ mod.precioExtra | currency:'PEN':'symbol':'1.2-2' }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- Footer con botón volver -->
+        <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 pt-6">
+          <button type="button" class="btn btn-soft" (click)="volver()">
+            Volver
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Selector Modal -->
+<app-selector-grupos-modal 
+  [visible]="showSelectorGrupos" 
+  [productoId]="productoId"
+  [negocioId]="negocioId"
+  (close)="cerrarSelectorGrupos()"
+  (grupoSelected)="onGrupoSeleccionado($event)">
+</app-selector-grupos-modal>
+
+<!-- Modal de confirmación para eliminar grupo -->
+<app-alerta-modal
+  [visible]="showConfirmDeleteGrupo"
+  [message]="'¿Estás seguro de que deseas eliminar el grupo \'' + (grupoAEliminar?.nombre || '') + '\' de este producto?'"
+  type="warning"
+  [btnAceptarVisible]="true"
+  (close)="cancelarEliminarGrupo()"
+  (eliminar)="confirmarEliminarGrupo()">
+</app-alerta-modal>

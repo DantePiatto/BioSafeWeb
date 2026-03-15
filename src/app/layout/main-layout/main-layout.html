@@ -1,0 +1,14 @@
+<div class="min-h-screen flex flex-col bg-slate-50 text-slate-800">
+  <!-- Header -->
+  <app-topbar class="h-16" (menuClick)="toggleSidebar()"></app-topbar>
+  <div class="flex h-[calc(100vh-4rem)] min-h-0"> <!-- 4rem = altura del app-bar -->
+    <app-sidebar class="flex-none"
+                 [items]="menus"
+                 [collapsed]="collapsed"
+                 (toggle)="toggleSidebar()"></app-sidebar>
+    <main class="flex-1 min-w-0 overflow-auto bg-slate-50">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+<app-toast></app-toast>

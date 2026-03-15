@@ -1,0 +1,129 @@
+<div class="p-6" *ngIf="vm$ | async as vm">
+  <div class="max-w-5xl mx-auto">
+    <div class="rounded-xl border border-slate-200 bg-white shadow-sm">
+
+      <!-- Header -->
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <div>
+          <h2 class="text-lg font-semibold text-slate-800">Asignar Usuarios al {{ vm.modeUse === 'negocio' ? 'Negocio' :
+            'Sucursal' }}</h2>
+          <p class="text-sm text-slate-500">
+            Asigna uno o varios usuarios administradores al
+            {{ vm.modeUse === 'negocio' ? 'negocio' : 'sucursal' }} seleccionada.
+          </p>
+        </div>
+        <button type="button" (click)="volver()"
+          class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50">
+          Volver
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="px-6 py-5 space-y-6">
+
+        <!-- Info sucursal -->
+        <div
+          class="rounded-lg border border-slate-100 bg-slate-50 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <div class="text-sm text-slate-500">{{ vm.modeUse === 'negocio' ? 'Negocio seleccionado' : 'Sucursal seleccionada' }}</div>
+            <div class="text-base font-medium text-slate-800">{{ entidadNombre }}</div>
+          </div>
+          <div class="text-sm text-slate-600">
+            <span *ngIf="vm.isLoading" class="text-slate-500 text-xs">
+              Cargando...
+            </span>
+
+            <span *ngIf="!vm.isLoading && !vm.error">
+              <span class="font-medium text-emerald-600">{{ vm.totalUsuariosAsignados }}</span>
+              usuario(s) asignado(s)
+            </span>
+
+            <span *ngIf="!vm.isLoading && vm.error" class="text-rose-600 text-xs">
+              Error al cargar
+            </span>
+          </div>
+        </div>
+
+        <!-- Toolbar (Buscador + Filtros) -->
+        <div class="flex flex-wrap items-center gap-3 mb-4">
+          <!-- Buscador -->
+          <div class="relative">
+            <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400"
+              viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <circle cx="11" cy="11" r="7" stroke-width="2" />
+              <path d="m21 21-4.3-4.3" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <input placeholder="Buscar usuario..." (input)="onSearch($any($event.target).value)"
+              class="w-64 rounded-lg border border-slate-200 pl-9 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-200" />
+          </div>
+        </div>
+
+        <!-- Tabla de administradores -->
+        <app-table class="block mt-2" [headers]="vm.headers" [rows]="vm.rows" [total]="vm.total" [pageIndex]="vm.page"
+          [pageSize]="vm.pageSize" [sortKey]="'nombres'" [sortDir]="'asc'" [loading]="vm.loading"
+          (sortChange)="onSort($event.key!, $event.dir)" (pageChange)="onPage($event)"
+          (pageSizeChange)="onPageSize($event)">
+          <ng-template let-row>
+            <tr class="hover:bg-slate-50 transition-colors duration-150">
+              <td class="px-4 py-3 text-sm font-medium text-slate-800">{{ row.nombres }}</td>
+              <td class="px-4 py-3 text-sm text-slate-800">{{ row.apellidos }}</td>
+              <td class="px-4 py-3 text-xs text-slate-500 truncate" [title]="row.correo">{{ row.correo }}</td>
+              <td class="px-4 py-3 text-center">
+                <input type="checkbox" [checked]="isAssigned(row.id, vm.listUsuariosAsignados)"
+                  (change)="onCheckboxChange($event, row)" class="h-4 w-4 text-primary-500 border-slate-300 rounded" />
+              </td>
+            </tr>
+          </ng-template>
+        </app-table>
+
+        <!-- Usuarios asignados -->
+        <div class="max-w-4xl mx-auto bg-white rounded-xl shadow-sm border border-slate-200 mt-6">
+          <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h2 class="text-lg font-semibold text-slate-800">Usuarios Asignados</h2>
+          </div>
+
+          <div *ngIf="vm.isLoading" class="p-6 text-center text-slate-500 text-sm">
+            <svg class="animate-spin mx-auto h-5 w-5 mb-2 text-orange-500" viewBox="0 0 24 24" fill="none">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+            </svg>
+            Cargando usuarios asignados...
+          </div>
+
+          <div *ngIf="vm.error && !vm.isLoading" class="p-6 text-center text-rose-600 text-sm">
+            {{ vm.error || 'Error al cargar los datos' }}
+          </div>
+
+          <ul *ngIf="!vm.isLoading && !vm.error && (vm.listUsuariosAsignados?.length ?? 0) > 0"
+            class="divide-y divide-slate-100">
+            <li *ngFor="let item of vm.listUsuariosAsignados"
+              class="px-6 py-3 bg-slate-50 flex items-center justify-between">
+              <span class="text-sm font-medium text-slate-700">
+                {{ item.usuario.nombres }} {{ item.usuario.apellidos }}
+              </span>
+              <div class="text-xs text-slate-500">{{ item.usuario.correo }}</div>
+              <button type="button" class="text-xs text-rose-600 hover:underline"
+                (click)="quitarUsuario(item.usuario.id)">Quitar</button>
+            </li>
+          </ul>
+
+          <div *ngIf="!vm.isLoading && !vm.error && vm.listUsuariosAsignados?.length === 0"
+            class="p-6 text-center text-slate-500 text-sm">
+            No hay usuarios asignados.
+          </div>
+        </div>
+
+        <!-- Botón Guardar -->
+        <div class="flex justify-end pt-4 border-t border-slate-100">
+          <button
+            type="button"
+            (click)="guardarAsignaciones()"
+            [disabled]="vm.isSaving"
+            class="rounded-lg bg-primary-400 px-4 py-2 text-white text-sm font-medium shadow hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed">
+            {{ vm.isSaving ? 'Guardando...' : 'Guardar Asignaciones' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

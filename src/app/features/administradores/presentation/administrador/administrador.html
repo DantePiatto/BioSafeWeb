@@ -1,0 +1,162 @@
+<div class="p-6" *ngIf="vm$ | async as vm">
+  <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
+    <div>
+      <p class="text-xs uppercase tracking-[0.3em] text-slate-400 mb-1">Control de acceso</p>
+      <h1 class="text-2xl font-semibold text-slate-800">Usuarios administrativos</h1>
+      <p class="text-sm text-slate-500 mt-1">Gestiona roles, accesos y credenciales de los administradores del sistema.</p>
+    </div>
+    <button type="button" (click)="agregar()"
+      class="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white shadow hover:bg-primary-600">
+      <i class="fa-solid fa-user-plus"></i>
+      Nuevo administrador
+    </button>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-3 mb-4">
+    <div class="relative">
+      <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400"
+        viewBox="0 0 24 24" fill="none" stroke="currentColor">
+        <circle cx="11" cy="11" r="7" stroke-width="2" />
+        <path d="m21 21-4.3-4.3" stroke-width="2" stroke-linecap="round" />
+      </svg>
+      <input placeholder="Buscar por nombre, correo o DNI" [ngModel]="searchTerm" (ngModelChange)="onSearch($event)"
+        class="w-72 rounded-xl border border-slate-200 pl-9 pr-3 py-2.5 text-sm outline-none focus:border-primary-300 focus:ring-2 focus:ring-primary-200" />
+    </div>
+  </div>
+
+  <app-table [headers]="vm.headers" [rows]="vm.rows" [total]="vm.total" [pageIndex]="vm.page" [pageSize]="vm.pageSize"
+    [sortKey]="vm.sort || 'nombres'" [sortDir]="vm.dir || 'asc'" [loading]="vm.loading"
+    (sortChange)="onSort($event.key!, $event.dir)" (pageChange)="onPage($event)" (pageSizeChange)="onPageSize($event)">
+    <ng-template let-row>
+      <tr class="hover:bg-slate-50">
+        <td class="px-4 py-4">
+          <div class="font-semibold text-slate-800">{{ row.nombres }} {{ row.apellidos }}</div>
+          <div class="text-xs text-slate-500 mt-0.5">DNI {{ row.dni || '—' }}</div>
+        </td>
+        <td class="px-4 py-4">
+          <div class="text-sm text-slate-700">{{ row.correo }}</div>
+          <div class="text-xs text-slate-500 mt-0.5">{{ row.celular ? (row.celular | mask: '000 000 000') : 'Sin Celular' }}</div>
+        </td>
+        <td class="px-4 py-4">
+          <span class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">
+            <i class="fa-solid fa-id-badge text-primary-400"></i>
+            {{ row.rol || 'Sin rol' }}
+          </span>
+        </td>
+        <td class="px-4 py-4">
+          <span class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold"
+                [ngClass]="row.activo
+                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-100'
+                  : 'bg-slate-100 text-slate-500 border border-slate-200'">
+            <span class="h-2 w-2 rounded-full"
+                  [ngClass]="row.activo ? 'bg-emerald-500' : 'bg-slate-400'"></span>
+            {{ row.activo ? 'Activo' : 'Inactivo' }}
+          </span>
+        </td>
+        <td class="px-4 py-4">
+          <div class="flex flex-wrap gap-2">
+            <button type="button"
+              class="h-9 w-9 rounded-full border border-slate-200 text-slate-500 hover:border-primary-200 hover:text-primary-500"
+                    (click)="ver(row)" title="Ver detalle">
+              <i class="fa-solid fa-eye"></i>
+            </button>
+            <button type="button"
+              class="h-9 w-9 rounded-full border border-slate-200 text-slate-500 hover:border-primary-200 hover:text-primary-500"
+                    (click)="editar(row)" title="Editar">
+              <i class="fa-solid fa-pen-to-square"></i>
+            </button>
+            <button type="button"
+              class="h-9 w-9 rounded-full border border-slate-200 text-slate-500 hover:border-primary-200 hover:text-primary-500"
+                    (click)="openResetPassword(row)" title="Resetear contraseña">
+              <i class="fa-solid fa-key"></i>
+            </button>
+            <button type="button"
+              class="h-9 w-9 rounded-full border border-slate-200 text-slate-500"
+                    [ngClass]="row.activo ? 'hover:border-rose-200 hover:text-rose-500' : 'hover:border-emerald-200 hover:text-emerald-600'"
+                    (click)="openStatusModal(row)"
+                    [title]="row.activo ? 'Desactivar' : 'Activar'">
+              <i [ngClass]="row.activo ? 'fa-solid fa-user-xmark' : 'fa-solid fa-user-check'"></i>
+            </button>
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+  </app-table>
+
+  <!-- Reset password modal -->
+  <div *ngIf="showResetModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+      <div class="flex items-center gap-3 mb-4">
+        <span class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary-100 text-primary-500">
+          <i class="fa-solid fa-key"></i>
+        </span>
+        <div>
+          <h3 class="text-lg font-semibold text-slate-800">Resetear contraseña</h3>
+          <p class="text-sm text-slate-500">Ingresa una nueva contraseña temporal para {{ selectedAdmin?.nombres }}.</p>
+        </div>
+      </div>
+        <div class="space-y-3 relative">
+          <label class="text-sm font-medium text-slate-600">Nueva contraseña</label>
+          <input
+            [type]="showNewPassword ? 'text' : 'password'"
+            [(ngModel)]="newPassword"
+            class="w-full rounded-xl border border-slate-200 px-4 py-2.5 pr-10 text-sm focus:border-primary-300 focus:ring-2 focus:ring-primary-200"
+          />
+          <button
+            type="button"
+            (click)="toggleNewPasswordVisibility()"
+            class="absolute right-3 top-[38px] text-slate-500 hover:text-slate-700"
+            [attr.aria-label]="showNewPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+          >
+            <i [ngClass]="showNewPassword ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'"></i>
+          </button>
+          <p *ngIf="passwordError" class="text-xs text-rose-600">{{ passwordError }}</p>
+        </div>
+      <div class="mt-6 flex justify-end gap-3">
+        <button type="button"
+                class="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50"
+                (click)="closeResetPassword()">Cancelar</button>
+        <button type="button"
+                class="rounded-xl bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white shadow hover:bg-primary-600"
+                (click)="submitResetPassword()">Actualizar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Activate/Deactivate modal -->
+  <div *ngIf="showStatusModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+      <div class="flex items-center gap-3 mb-4">
+        <span class="inline-flex h-10 w-10 items-center justify-center rounded-full"
+              [ngClass]="statusAction === 'activate' ? 'bg-emerald-100 text-emerald-600' : 'bg-rose-100 text-rose-600'">
+          <i [ngClass]="statusAction === 'activate' ? 'fa-solid fa-user-check' : 'fa-solid fa-user-xmark'"></i>
+        </span>
+        <div>
+          <h3 class="text-lg font-semibold text-slate-800">
+            {{ statusAction === 'activate' ? 'Activar administrador' : 'Desactivar administrador' }}
+          </h3>
+          <p class="text-sm text-slate-500">
+            {{ statusAction === 'activate'
+                ? 'El usuario podrá ingresar nuevamente a la plataforma.'
+                : 'El usuario perderá acceso a la plataforma hasta que lo vuelvas a activar.' }}
+          </p>
+        </div>
+      </div>
+      <p class="text-sm text-slate-600">
+        ¿Confirmas que deseas {{ statusAction === 'activate' ? 'activar' : 'desactivar' }} a
+        <span class="font-semibold">{{ selectedAdmin?.nombres }} {{ selectedAdmin?.apellidos }}</span>?
+      </p>
+      <div class="mt-6 flex justify-end gap-3">
+        <button type="button"
+                class="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50"
+                (click)="closeStatusModal()">Cancelar</button>
+        <button type="button"
+                class="rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow"
+                [ngClass]="statusAction === 'activate' ? 'bg-emerald-500 hover:bg-emerald-600' : 'bg-rose-500 hover:bg-rose-600'"
+                (click)="confirmStatusChange()">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

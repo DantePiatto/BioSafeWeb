@@ -1,0 +1,229 @@
+<div class="p-6">
+  <div class="max-w-3xl mx-auto space-y-6">
+    <div class="section-card overflow-hidden">
+      <div class="section-header">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="space-y-2">
+            <span class="text-[11px] uppercase tracking-[0.35em] text-white/70">Sucursales</span>
+            <div class="flex items-center gap-3">
+              <h2 class="text-xl font-semibold text-white">
+                {{ applicationMode === Estado.edit ? 'Editar Sucursal'
+                    : applicationMode === Estado.view ? 'Ver Sucursal'
+                    : 'Agregar Sucursal' }}
+              </h2>
+              <span class="badge-mode"
+                    [ngClass]="{
+                      'border-emerald-200 bg-emerald-50 text-emerald-600': applicationMode === Estado.register,
+                      'border-indigo-200 bg-indigo-50 text-indigo-600': applicationMode === Estado.edit,
+                      'border-slate-200 bg-slate-50 text-slate-600': applicationMode === Estado.view
+                    }">
+                {{ applicationMode }}
+              </span>
+            </div>
+            <p class="max-w-2xl text-sm text-white/80">
+              Completa los datos principales de la sucursal y mantén visible su horario y estado de atención.
+            </p>
+          </div>
+          <button type="button" class="btn btn-soft" (click)="cancelar()">{{ isViewMode ? 'Volver' : 'Cancelar' }}</button>
+        </div>
+      </div>
+
+    <form class="px-6 py-5 space-y-6" [formGroup]="form" (ngSubmit)="guardar()">
+      <!-- Datos básicos -->
+      <div>
+        <label class="block text-sm text-slate-600 mb-1">Nombre<span class="text-rose-500">*</span></label>
+        <input formControlName="nombre" type="text"
+          (keydown)="inputManager.validateKeydown($event, 'onlyLettersOrNumbers', MAX_NOMBRE)"
+          class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+          placeholder="Sucursal principal" />
+        <p *ngIf="form.get('nombre')?.touched && form.get('nombre')?.hasError('required')" class="text-xs text-rose-600">
+          El nombre es obligatorio.
+        </p>
+        <p *ngIf="form.get('nombre')?.touched && form.get('nombre')?.hasError('maxlength')" class="text-xs text-rose-600">
+          Máximo {{MAX_NOMBRE}} caracteres.
+        </p>
+      </div>
+      <div>
+        <label class="block text-sm text-slate-600 mb-1">Dirección<span class="text-rose-500">*</span></label>
+        <input formControlName="direccion" type="text"
+          (keydown)="inputManager.validateKeydown($event, 'onlyAddress', MAX_DIRECCION)"
+          class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+          placeholder="Calle, número, distrito" />
+        <p *ngIf="form.get('direccion')?.touched && form.get('direccion')?.hasError('required')" class="text-xs text-rose-600">
+          La dirección es obligatoria.
+        </p>
+        <p *ngIf="form.get('direccion')?.touched && form.get('direccion')?.hasError('maxlength')" class="text-xs text-rose-600">
+          Máximo {{MAX_DIRECCION}} caracteres.
+        </p>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-sm text-slate-600 mb-1">Teléfono</label>
+          <input formControlName="telefono" type="text"
+            (keydown)="inputManager.validateKeydown($event, 'onlyNumbers', MAX_TELEFONO)"
+            class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+            placeholder="Ej. 999 999 999" />
+          <p *ngIf="form.get('telefono')?.touched && form.get('telefono')?.hasError('maxlength')" class="text-xs text-rose-600">
+            Máximo {{MAX_TELEFONO}} dígitos.
+          </p>
+        </div>
+        <div>
+          <label class="block text-sm text-slate-600 mb-1">Latitud</label>
+          <input formControlName="latitud" type="number" step="any" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm text-slate-600 mb-1">Longitud</label>
+          <input formControlName="longitud" type="number" step="any" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+        </div>
+      </div>
+
+      <!-- Estado (solo en editar/ver) -->
+      <div *ngIf="applicationMode !== Estado.register">
+        <label class="block text-sm text-slate-600 mb-2">Estado</label>
+        <label class="inline-flex items-center gap-3 cursor-pointer">
+          <span class="text-sm text-slate-600">Inactivo</span>
+          <div class="relative">
+            <input type="checkbox" formControlName="activo" class="sr-only peer" />
+            <div class="h-6 w-11 rounded-full bg-slate-300 peer-checked:bg-emerald-500 transition-colors duration-300"></div>
+            <span class="absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-all duration-300 peer-checked:translate-x-5"></span>
+          </div>
+          <span class="text-sm text-slate-600">Activo</span>
+        </label>
+      </div>
+
+      <!-- Horario semanal -->
+      <div class="pt-2">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-semibold text-slate-800">Horario semanal</h3>
+          <span class="text-xs text-slate-500" *ngIf="!isViewMode">Deja “Cerrado” si no atienden ese día</span>
+        </div>
+
+        <div class="mt-3 grid grid-cols-1 md:grid-cols-2 gap-4" formArrayName="horarios" [class.pointer-events-none]="isViewMode">
+          <div class="rounded-xl border p-4" *ngFor="let diaCtrl of horarios.controls; let i = index" [formGroupName]="i">
+            <div class="flex items-center justify-between mb-2">
+              <div class="font-medium"  [ngClass]="{ 'opacity-50 pointer-events-none': isCerrado(diaCtrl) }">
+                {{ ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'][i] }}
+              </div>
+              <label class="inline-flex items-center text-sm gap-2">
+                <input type="checkbox" formControlName="cerrado"/>
+                <span>Cerrado</span>
+              </label>
+            </div>
+
+            <div class="space-y-2" formArrayName="horarioRangos">
+              <div *ngFor="let rango of getHorarioRangos(diaCtrl); let j = index" [formGroupName]="j" class="space-y-1">
+                <div class="flex items-center gap-3">
+                  <input type="time" formControlName="horaInicio" class="w-32 rounded-lg border-slate-200"/>
+                  <span class="text-slate-500">a</span>
+                  <input type="time" formControlName="horaFin" class="w-32 rounded-lg border-slate-200" />
+                  <button *ngIf="!isViewMode" type="button" class="text-rose-600 text-sm" (click)="quitarRangoHorario(i,j)">Quitar</button>
+                </div>
+                <div *ngIf="rango?.hasError('rangoInvalido') && (rango.touched || rango.dirty)" class="text-rose-600 text-sm ml-1">Rango incorrecto (inicio y fin).</div>
+              </div>
+              <button type="button" class="mt-2 text-emerald-600 text-sm" (click)="agregarRangoHorario(i)" *ngIf="!isViewMode" [ngClass]="{ 'opacity-50 pointer-events-none': isCerrado(diaCtrl) }">+ Agregar rango</button>
+            </div>
+
+            <div class="mt-3">
+              <button type="button" class="text-xs text-slate-500 underline" (click)="copiarHorariosATodos(i)" *ngIf="!isViewMode" [ngClass]="{ 'opacity-50 pointer-events-none': isCerrado(diaCtrl) }">Copiar a otros días</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Días especiales -->
+      <div class="pt-2">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-base font-semibold text-slate-800">Días especiales</h3>
+        </div>
+
+        <div formArrayName="diasEspeciales"  class="space-y-4" [class.pointer-events-none]="isViewMode">
+          <div class="rounded-xl border p-4" *ngFor="let d of diasEspeciales.controls; let i = index" [formGroupName]="i">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div>
+                <label class="text-sm block mb-1">Fecha</label>
+                <input formControlName="fecha" type="date" class="w-full rounded-lg border-slate-200" />
+              </div>
+              <div class="md:col-span-2 flex items-center gap-4">
+                <label class="inline-flex items-center gap-2">
+                  <input type="checkbox" formControlName="cerradoTodoElDia"/>
+                  <span class="text-sm">Cerrado</span>
+                </label>
+                <input class="flex-1 rounded-lg border-slate-200" formControlName="motivo" placeholder="Motivo (opcional)" />
+                <button *ngIf="!isViewMode" type="button" class="text-rose-600 text-sm" (click)="quitarDiaEspecial(i)">Quitar día</button>
+              </div>
+            </div>
+            <div class="mt-3 space-y-2" formArrayName="especialesRangos" [ngClass]="{ 'opacity-50 pointer-events-none': d.get('cerradoTodoElDia')?.value }">
+              <div *ngFor="let r of getEspecialesRangosArray(d).controls; let j = index" [formGroupName]="j" class="space-y-1">
+                <div class="flex items-center gap-3">
+                  <input type="time" formControlName="horaInicio" class="w-32 rounded-lg border-slate-200" />
+                  <span class="text-slate-500">a</span>
+                  <input type="time" formControlName="horaFin" class="w-32 rounded-lg border-slate-200" />
+                  <button *ngIf="!isViewMode" type="button" class="text-rose-600 text-sm" (click)="getEspecialesRangosArray(d).removeAt(j)">Quitar rango</button>
+                </div>
+              </div>
+              <button *ngIf="!isViewMode" type="button" class="text-emerald-600 text-sm" (click)="getEspecialesRangosArray(d).push(nuevoRango())">+ Agregar rango</button>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center justify-between mb-2">
+          <button type="button" class="text-emerald-600 text-sm" (click)="agregarDiaEspecial()" *ngIf="!isViewMode">+ Agregar día especial</button>
+        </div>
+      </div>
+
+      <!-- Días recurrentes -->
+      <div class="pt-2">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-base font-semibold text-slate-800">Días recurrentes (cada año)</h3>
+        </div>
+        <div formArrayName="diasRecurrentes"  class="space-y-4" [class.pointer-events-none]="isViewMode">
+          <div class="rounded-xl border p-4" *ngFor="let r of diasRecurrentes.controls; let i = index" [formGroupName]="i">
+            <div class="grid grid-cols-2 md:grid-cols-6 gap-3 items-end">
+              <div>
+                <label class="text-sm block mb-1">Mes</label>
+                <input formControlName="mes" type="number" min="1" max="12" class="w-full rounded-lg border-slate-200" />
+              </div>
+              <div>
+                <label class="text-sm block mb-1">Día</label>
+                <input formControlName="dia" type="number" min="1" max="31" class="w-full rounded-lg border-slate-200" />
+              </div>
+              <div class="md:col-span-3 flex items-center gap-4">
+                <label class="inline-flex items-center gap-2">
+                  <input type="checkbox" formControlName="cerradoTodoElDia"/>
+                  <span class="text-sm">Cerrado</span>
+                </label>
+                <input class="flex-1 rounded-lg border-slate-200" formControlName="motivo" placeholder="Motivo (opcional)" />
+                <button *ngIf="!isViewMode" type="button" class="text-rose-600 text-sm" (click)="quitarDiaRecurrente(i)">Quitar día</button>
+              </div>
+            </div>
+            <div class="mt-3 space-y-2" formArrayName="recurrenteRangos" [ngClass]="{ 'opacity-50 pointer-events-none': r.get('cerradoTodoElDia')?.value }">
+              <div *ngFor="let rr of getRecurrentesRangosArray(r).controls; let j = index" [formGroupName]="j" class="space-y-1">
+                <div class="flex items-center gap-3">
+                  <input type="time" formControlName="horaInicio" class="w-32 rounded-lg border-slate-200" />
+                  <span class="text-slate-500">a</span>
+                  <input type="time" formControlName="horaFin" class="w-32 rounded-lg border-slate-200" />
+                  <button *ngIf="!isViewMode" type="button" class="text-rose-600 text-sm" (click)="getRecurrentesRangosArray(r).removeAt(j)">Quitar rango</button>
+                </div>
+              </div>
+              <button *ngIf="!isViewMode" type="button" class="text-emerald-600 text-sm" (click)="getRecurrentesRangosArray(r).push(nuevoRango())">+ Agregar rango</button>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center justify-between mb-2">
+          <button type="button" class="text-emerald-600 text-sm" (click)="agregarDiaRecurrente()" *ngIf="!isViewMode">+ Agregar día recurrente</button>
+        </div>
+      </div>
+
+      <!-- Acciones -->
+      <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 pt-6">
+        <button type="button" class="btn btn-soft" (click)="cancelar()">
+          {{ applicationMode === Estado.view ? 'Volver' : 'Cancelar' }}
+        </button>
+
+        <button type="submit" class="btn btn-primary" [disabled]="isViewMode" *ngIf="!isViewMode">
+          {{ applicationMode === Estado.edit ? 'Guardar cambios' : 'Guardar' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+</div>

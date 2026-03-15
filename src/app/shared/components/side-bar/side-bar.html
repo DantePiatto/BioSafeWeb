@@ -1,0 +1,78 @@
+<aside class="bg-white text-slate-600 flex flex-col flex-1 h-full transition-all duration-300 border-r border-slate-200"
+  [ngClass]="collapsed ? 'w-16' : 'w-64'">
+  <!-- Top -->
+  <div class="px-3 mb-6 flex items-center justify-between">
+    <div class="flex items-center gap-2" [ngClass]="collapsed ? 'mx-auto' : ''">
+    </div>
+    <button (click)="toggle.emit()" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 transition"
+      [ngClass]="collapsed ? 'hidden' : ''">
+      <i class="fa-solid fa-chevron-left"></i>
+    </button>
+  </div>
+
+  <!-- Menu: ocupa todo y hace scroll si crece -->
+  <nav class="px-2 space-y-1 overflow-y-auto flex-1">
+    <ng-container *ngFor="let it of items">
+
+      <!-- 🔹 Item sin hijos -->
+      <a *ngIf="!it.children" [routerLink]="it.link" (click)="onClickItem(it)" routerLinkActive="bg-primary-50 text-primary-600 font-semibold"
+        [routerLinkActiveOptions]="{ exact: it.exact ?? false }"
+        class="flex items-center gap-3 rounded-lg hover:bg-slate-100 transition-colors"
+        [ngClass]="[ it.pill ? 'px-2 py-1.5 w-fit ml-1 rounded-full' : 'px-3 py-2' ]">
+        <i class="{{ it.icon }} text-slate-400"></i>
+        <span class="text-sm" [ngClass]="collapsed ? 'hidden' : ''">{{ it.label }}</span>
+      </a>
+
+      <!-- 🔸 Item con hijos (submenu) -->
+      <div *ngIf="it.children" class="flex flex-col">
+        <button (click)="toggleSubmenu(it); onClickItem(it)"
+          class="flex items-center justify-between gap-3 rounded-lg hover:bg-slate-100 w-full transition-colors"
+          [ngClass]="[ it.pill ? 'px-2 py-1.5 w-fit ml-1 rounded-full' : 'px-3 py-2' ]">
+          <div class="flex items-center gap-3">
+            <i class="{{ it.icon }} text-slate-400"></i>
+            <span class="text-sm" [ngClass]="collapsed ? 'hidden' : ''">{{ it.label }}</span>
+          </div>
+          <i *ngIf="!collapsed"
+            class="fa-solid fa-chevron-down text-xs text-slate-400 transition-transform duration-300"
+            [ngClass]="{ 'rotate-180': isOpen(it) }"></i>
+        </button>
+
+        <!-- Submenú desplegable -->
+        <!-- 🟦 Modo EXPANDIDO -->
+        <ul *ngIf="isOpen(it) && !collapsed"
+          class="ml-6 mt-1 border-l border-slate-200 pl-3 space-y-1 transition-all duration-300">
+          <li *ngFor="let child of it.children">
+            <a [routerLink]="child.link"
+              routerLinkActive="bg-primary-50 text-primary-600 font-semibold"
+              [routerLinkActiveOptions]="{ exact: true }"
+              class="flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg hover:bg-slate-100 transition-colors">
+              <i class="{{ child.icon }}"></i>
+              <span>{{ child.label }}</span>
+            </a>
+          </li>
+        </ul>
+
+        <!-- 🟨 Modo COLAPSADO (MENU FLOTANTE) -->
+        <ul *ngIf="isOpen(it) && collapsed"
+          class="absolute left-16 mt-1 w-40 bg-white shadow-lg rounded-lg border border-slate-200 py-2 z-50">
+          <li *ngFor="let child of it.children">
+            <a [routerLink]="child.link"
+              (click)="openItem = null"
+              class="flex items-center gap-3 px-4 py-2 text-sm hover:bg-slate-100 transition-colors">
+              <i class="{{ child.icon }} text-slate-500"></i>
+              <span class="text-slate-700">{{ child.label }}</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </ng-container>
+  </nav>
+
+  <!-- Footer -->
+  <div class="mt-auto px-2 pt-4" *ngIf="collapsed">
+    <button (click)="toggle.emit()"
+      class="w-full p-2 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100">
+      <i class="fa-solid fa-chevron-right"></i>
+    </button>
+  </div>
+</aside>

@@ -1,0 +1,21 @@
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      nodejs: 20
+    commands:
+      - echo "Instalando Angular CLI y dependencias..."
+      - npm install -g @angular/cli
+      - npm ci
+  build:
+    commands:
+      - echo "Compilando aplicación Angular en modo producción..."
+      - ng build --configuration development
+  post_build:
+    commands:
+      - echo "Build completado exitosamente."
+artifacts:
+  base-directory: dist/YataWeb/browser
+  files:
+    - '**/*'

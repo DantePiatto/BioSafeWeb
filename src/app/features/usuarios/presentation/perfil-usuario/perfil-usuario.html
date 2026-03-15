@@ -1,0 +1,195 @@
+<div class="space-y-6 p-4 sm:p-6">
+
+  <ng-container *ngIf="user$ | async as currentUser; else noUser">
+
+    <div class="grid gap-6 lg:grid-cols-3">
+
+      <!-- PANEL IZQUIERDO -->
+      <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+
+        <div class="flex items-center gap-4">
+          <div class="flex h-16 w-16 items-center justify-center rounded-full bg-primary-50 text-2xl font-semibold text-primary-600 ring-2 ring-primary-100">
+            {{ getInitials(currentUser.nombres, currentUser.apellidos) }}
+          </div>
+
+          <div>
+            <p class="text-lg font-semibold text-slate-800">
+              {{ currentUser.nombres }} {{ currentUser.apellidos }}
+            </p>
+
+            <p class="text-sm font-medium text-primary-500">
+                {{ getRoleLabel(currentUser.rolId) }}
+            </p>
+
+            <p class="text-xs text-slate-400">{{ currentUser.correo }}</p>
+          </div>
+        </div>
+
+        <dl class="mt-6 space-y-3 text-sm text-slate-600">
+          <div class="flex items-center justify-between">
+            <dt class="text-slate-400">Documento</dt>
+            <dd class="font-medium">{{ currentUser.dni || '—' }}</dd>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <dt class="text-slate-400">Celular</dt>
+            <dd class="font-medium">{{ (currentUser.celular | mask: '000 000 000') || '—' }}</dd>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <dt class="text-slate-400">Sexo</dt>
+            @let sexoState = (tipoSexo$ | async);
+
+            <dd class="font-medium">
+              {{ getSexoName(currentUser.sexoId, sexoState?.items ?? []) }}
+            </dd>
+          </div>
+        </dl>
+
+        <div class="mt-6 space-y-3 text-sm text-slate-600">
+          <div class="flex items-center justify-between">
+            <span class="text-slate-400">Estado de contraseña</span>
+            <span class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium"
+              [ngClass]="currentUser.isDefaultPassword
+                ? 'bg-rose-50 text-rose-600'
+                : 'bg-emerald-50 text-emerald-600'">
+              <i class="fa-solid"
+                [ngClass]="currentUser.isDefaultPassword ? 'fa-triangle-exclamation' : 'fa-shield-halved'"></i>
+              {{ currentUser.isDefaultPassword ? 'Pendiente de cambio' : 'Segura' }}
+            </span>
+          </div>
+
+          <a routerLink="/change-password"
+             class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 py-2 text-sm font-medium text-slate-600 hover:border-primary-200 hover:text-primary-600">
+            <i class="fa-solid fa-lock"></i>
+            Cambiar contraseña
+          </a>
+        </div>
+
+      </section>
+
+      <!-- FORMULARIO DERECHA -->
+      <section class="lg:col-span-2 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <h2 class="text-lg font-semibold text-slate-800 mb-1">Editar datos personales</h2>
+          <button type="button" class="btn btn-soft" (click)="volver()">Volver</button>
+        </div>
+          <p class="text-sm text-slate-500 mb-4">
+            Los cambios se aplicarán a tu cuenta y serán visibles en el sistema.
+          </p>
+
+        <form [formGroup]="profileForm" (ngSubmit)="onSubmit()" class="space-y-5">
+
+          <!-- CAMPOS -->
+          <div class="grid gap-4 md:grid-cols-2">
+
+            <div>
+              <label class="block text-sm font-medium text-slate-600 mb-1">Nombres</label>
+              <input formControlName="nombres"
+                     class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm"
+                     placeholder="Ingresa tus nombres" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-slate-600 mb-1">Apellidos</label>
+              <input formControlName="apellidos"
+                     class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm"
+                     placeholder="Ingresa tus apellidos" />
+            </div>
+
+          </div>
+
+          <div class="grid gap-4 md:grid-cols-2">
+
+            <div>
+              <label class="block text-sm font-medium text-slate-600 mb-1">Correo</label>
+              <input formControlName="correo"
+                     type="email"
+                     class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm"/>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-slate-600 mb-1">DNI</label>
+              <input formControlName="dni"
+                     maxlength="8"
+                     class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm" />
+            </div>
+
+          </div>
+
+          <div class="grid gap-4 md:grid-cols-2">
+
+            <div>
+              <label class="block text-sm font-medium text-slate-600 mb-1">Celular</label>
+              <input formControlName="celular"
+                    maxlength="11"
+                    mask="000 000 000"
+                     class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-600 mb-1">
+                Sexo
+              </label>
+
+              <!-- @let sexoState = (tipoSexo$ | async); -->
+
+              <select formControlName="sexoId"
+                      class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-slate-200 bg-white">
+
+                <!-- Estado cargando -->
+                <option *ngIf="sexoState?.isLoading" value="" disabled>
+                  Cargando...
+                </option>
+
+                <!-- Estado cargado pero sin selección -->
+                <option *ngIf="!sexoState?.isLoading" value="" disabled>
+                  Seleccione...
+                </option>
+
+                <!-- Items -->
+                <option *ngFor="let v of sexoState?.items" [value]="v.id">
+                  {{ v.nombre }}
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-3">
+
+            <button type="button"
+                    class="rounded-xl border px-4 py-2 text-sm text-slate-600"
+                    (click)="resetForm()">
+              Deshacer cambios
+            </button>
+
+            <button type="submit"
+                    class="rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white"
+                    [disabled]="isSaving$ | async">
+              <span *ngIf="!(isSaving$ | async); else saving">
+                Guardar cambios
+              </span>
+            </button>
+
+            <ng-template #saving>
+              <span class="inline-flex items-center gap-2">
+                <i class="fa-solid fa-circle-notch animate-spin"></i>
+                Guardando...
+              </span>
+            </ng-template>
+
+          </div>
+
+        </form>
+
+      </section>
+    </div>
+
+  </ng-container>
+
+  <ng-template #noUser>
+    <div class="rounded-xl bg-amber-50 text-amber-700 border border-amber-200 p-4 text-sm">
+      No se pudo cargar el perfil del usuario. Inicia sesión nuevamente.
+    </div>
+  </ng-template>
+
+</div>

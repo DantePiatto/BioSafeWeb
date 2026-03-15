@@ -1,0 +1,82 @@
+.btn {
+  @apply inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-offset-1;
+}
+
+.btn-primary {
+  @apply bg-sky-600 text-white hover:bg-sky-700 focus:ring-sky-500/70 disabled:cursor-not-allowed disabled:bg-slate-300;
+}
+
+.btn-outline {
+  @apply border border-slate-300 text-slate-600 hover:bg-slate-100 focus:ring-sky-500/40 disabled:cursor-not-allowed disabled:text-slate-400;
+}
+
+.btn-danger {
+  @apply border border-rose-300 bg-rose-50 text-rose-600 hover:bg-rose-100 focus:ring-rose-400/40 disabled:cursor-not-allowed disabled:text-rose-300;
+}
+
+.pill {
+  @apply rounded-full px-3 py-1 text-xs font-semibold text-white;
+}
+
+.pill.Recibido {
+  @apply bg-amber-500;
+}
+
+.pill.Aceptado {
+  @apply bg-sky-500;
+}
+
+.pill.Preparando {
+  @apply bg-indigo-500;
+}
+
+.pill.EnCamino {
+  @apply bg-blue-500;
+}
+
+.pill.Entregado {
+  @apply bg-emerald-500;
+}
+
+.pill.Cancelado {
+  @apply bg-rose-500;
+}
+
+.input {
+  @apply w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 shadow-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/30;
+}
+
+.content-scroll {
+  height: calc(100vh - 112px);
+}
+
+/* Columna izquierda y derecha con scroll propio */
+.left-scroll,
+.right-scroll {
+  height: 100%;
+  overflow-y: auto;
+  padding-right: 4px;
+
+}
+
+/* Scrollbar fino */
+.left-scroll::-webkit-scrollbar,
+.right-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.left-scroll::-webkit-scrollbar-track,
+.right-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.left-scroll::-webkit-scrollbar-thumb,
+.right-scroll::-webkit-scrollbar-thumb {
+  background: #cbd5e1; /* slate-300 */
+  border-radius: 10px;
+}
+
+.left-scroll::-webkit-scrollbar-thumb:hover,
+.right-scroll::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8; /* slate-400 */
+}

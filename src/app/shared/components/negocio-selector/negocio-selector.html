@@ -1,0 +1,66 @@
+<div class="relative min-w-64">
+  <label class="block text-xs text-slate-500 mb-1">
+    {{ displayLabel }}
+    <span *ngIf="required" class="text-red-500">*</span>
+  </label>
+  
+  <button type="button" (click)="toggleDropdown()"
+    class="w-full inline-flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white hover:bg-slate-50">
+    <span class="truncate text-left">{{ selectedNegocioNombre }}</span>
+    <svg class="h-4 w-4 text-slate-500" viewBox="0 0 20 20" fill="currentColor">
+      <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.06 1.06l-4.24 4.24a.75.75 0 01-1.06 0L5.25 8.27a.75.75 0 01-.02-1.06z" clip-rule="evenodd"/>
+    </svg>
+  </button>
+
+  <div *ngIf="isDropdownOpen" class="absolute z-20 mt-1 w-full rounded-lg border border-slate-200 bg-white shadow-lg">
+    <div class="border-b border-slate-100 p-2" (click)="$event.stopPropagation()">
+      <input type="text" 
+        [(ngModel)]="searchTerm" 
+        (ngModelChange)="onSearchChange($event)" 
+        [placeholder]="displayPlaceholder"
+        class="w-full rounded border border-slate-200 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-slate-200" />
+    </div>
+    
+    <ul class="max-h-56 overflow-auto py-1">
+      <li *ngIf="showTodos" 
+        (click)="selectNegocio('', 'Todos')"
+        class="px-3 py-2 text-sm hover:bg-slate-50 cursor-pointer"
+        [class.bg-slate-100]="selectedNegocioId === ''">
+        Todos
+      </li>
+      
+      <li *ngIf="loading" class="px-3 py-2 text-xs text-slate-500 text-center">
+        <i class="fa-solid fa-spinner fa-spin mr-1"></i> Buscando...
+      </li>
+      
+      <li *ngFor="let negocio of negocios"
+        (click)="selectNegocio(negocio.id, negocio.nombre)"
+        class="px-3 py-2 text-sm hover:bg-slate-50 cursor-pointer"
+        [class.bg-slate-100]="selectedNegocioId === negocio.id">
+        {{ negocio.nombre }}
+      </li>
+      
+      <li *ngIf="!loading && negocios.length === 0" class="px-3 py-2 text-xs text-slate-500 text-center">
+        <span *ngIf="filterByNegocioId && mode === 'sucursal'">
+          No hay sucursales para este negocio.
+        </span>
+        <span *ngIf="!filterByNegocioId || mode !== 'sucursal'">
+          Sin resultados.
+        </span>
+      </li>
+    </ul>
+    
+    <div class="flex items-center justify-between border-t border-slate-100 px-3 py-2">
+      <button type="button" 
+        *ngIf="selectedNegocioId !== ''"
+        class="text-xs text-primary-600 hover:underline font-medium" 
+        (click)="clearSelection()">
+        <i class="fa-solid fa-times mr-1"></i> Limpiar
+      </button>
+      <span *ngIf="selectedNegocioId === ''"></span>
+      <button type="button" class="text-xs text-slate-600 hover:underline" (click)="closeDropdown()">
+        Cerrar
+      </button>
+    </div>
+  </div>
+</div>
